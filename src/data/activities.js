@@ -1,0 +1,76 @@
+export const activities = [
+  {
+    id: 'escape-room',
+    number: '01',
+    title: 'Escape Room',
+    subtitle: 'O mistério do Patrono',
+    description:
+      'Resolve enigmas, descobre pistas e desbloqueia a mensagem secreta.',
+    instructions:
+      'Utiliza o teu telemóvel para resolver os desafios espalhados pela escola.',
+    color: '#1E4B82',
+    background: '#EDF4FC',
+    icon: 'lock',
+    route: '/escape-room',
+    type: 'mobile',
+    duration: '20–30 minutos',
+    location: 'Percurso pela escola',
+    points: 200,
+  },
+  {
+    id: 'patrono-ar',
+    number: '02',
+    title: 'Patrono AR',
+    subtitle: 'Uma nova realidade',
+    description:
+      'Descobre José Afonso através da realidade aumentada.',
+    instructions:
+      'Aponta a câmara do teu telemóvel para os cartazes da exposição.',
+    color: '#B28B00',
+    background: '#FFFCE3',
+    icon: 'ar',
+    route: '/patrono-ar',
+    type: 'mobile',
+    duration: '10 minutos',
+    location: 'Exposição do Patrono',
+    points: 200,
+  },
+  {
+    id: 'motion-gaming',
+    number: '03',
+    title: 'Motion Gaming',
+    subtitle: 'O teu corpo é o comando',
+    description:
+      'Experimenta jogos controlados pelos movimentos do teu corpo.',
+    instructions:
+      'Dirige-te ao espaço da atividade e experimenta os jogos. No final, solicita o QR Code ao dinamizador.',
+    color: '#259D43',
+    background: '#EDF9EF',
+    icon: 'motion',
+    route: '/motion-gaming',
+    type: 'presencial',
+    duration: '5–10 minutos',
+    location: 'Local a definir',
+    qrCode: 'CODE-EXPERIENCE-MOTION-2026',
+    points: 200,
+  },
+  {
+    id: 'digital-wall',
+    number: '04',
+    title: 'Mural Digital',
+    subtitle: 'Deixa a tua marca',
+    description:
+      'Partilha a tua criatividade no mural digital da escola.',
+    instructions:
+      'Cria uma mensagem ou desenho no mural digital. No final, solicita o QR Code ao dinamizador.',
+    color: '#D97706',
+    background: '#FFF4E7',
+    icon: 'wall',
+    route: '/digital-wall',
+    type: 'presencial',
+    duration: '5 minutos',
+    location: 'Local a definir',
+    qrCode: 'CODE-EXPERIENCE-WALL-2026',
+    points: 200,
+  },
+]
