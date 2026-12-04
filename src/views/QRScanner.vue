@@ -1,131 +1,81 @@
+
 <script setup>
-import { ref, onMounted, onBeforeUnmount } from 'vue'
-import { Html5Qrcode } from 'html5-qrcode'
-import { X } from 'lucide-vue-next'
 
-const props = defineProps({
-  expectedCode: {
-    type: String,
-    required: true,
+import { Palette } from 'lucide-vue-next'
+
+import PhysicalActivity from '../components/PhysicalActivity.vue'
+
+const steps = [
+
+  {
+    title: 'Encontra o mural',
+
+    description:
+      'Dirige-te ao espaço onde está instalado o Digital Wall.'
   },
-})
 
-const emit = defineEmits(['success', 'close'])
+  {
+    title: 'Cria a tua mensagem',
 
-const error = ref('')
-const loading = ref(true)
+    description:
+      'Utiliza a tua criatividade para desenvolver uma contribuição digital.'
+  },
 
-let scanner = null
-let finished = false
-let disposed = false
-let startTask = null
+  {
+    title: 'Deixa a tua marca',
 
-async function stopScanner() {
-  if (!scanner) return
+    description:
+      'Adiciona a tua criação ao mural coletivo do Dia do Patrono.'
+  },
 
-  try {
-    if (scanner.isScanning) {
-      await scanner.stop()
-    }
+  {
+    title: 'Desbloqueia a recompensa',
 
-    scanner.clear()
-  } catch (err) {
-    console.error(err)
-  }
-}
-
-async function onScanSuccess(decodedText) {
-  if (finished || disposed) return
-
-  if (decodedText.trim() !== props.expectedCode) {
-    error.value = 'QR Code inválido para esta atividade.'
-    return
+    description:
+      'Lê o QR Code disponibilizado no local e conquista 200 XP.'
   }
 
-  finished = true
-  error.value = ''
+]
 
-  await stopScanner()
-
-  if (!disposed) {
-    emit('success')
-  }
-}
-
-onMounted(async () => {
-  try {
-    scanner = new Html5Qrcode('qr-reader')
-
-    startTask = scanner.start(
-      { facingMode: 'environment' },
-      {
-        fps: 10,
-        qrbox: { width: 220, height: 220 },
-      },
-      onScanSuccess,
-      () => {},
-    )
-
-    await startTask
-
-    if (disposed) {
-      await stopScanner()
-    }
-  } catch (err) {
-    if (!disposed) {
-      error.value = 'Não foi possível aceder à câmara. Verifica as permissões.'
-    }
-  } finally {
-    loading.value = false
-  }
-})
-
-async function closeScanner() {
-  disposed = true
-
-  try {
-    await startTask
-  } catch {
-    // A câmara pode não ter sido iniciada.
-  }
-
-  await stopScanner()
-  emit('close')
-}
-
-onBeforeUnmount(() => {
-  disposed = true
-
-  Promise.resolve(startTask)
-    .catch(() => {})
-    .then(stopScanner)
-})
 </script>
 
 <template>
-  <Teleport to="body">
-    <div class="modal-overlay">
-      <section class="scanner-modal" role="dialog" aria-modal="true" aria-label="Leitor de QR Code">
-        <div class="modal-heading">
-          <h2>Ler QR Code</h2>
 
-          <button class="icon-button" aria-label="Fechar leitor" @click="closeScanner">
-            <X />
-          </button>
-        </div>
+  <PhysicalActivity
 
-        <p>Aponta a câmara para o QR Code da atividade.</p>
+    mission-id="wall"
 
-        <p v-if="loading">A iniciar a câmara...</p>
+    number="04"
 
-        <div id="qr-reader"></div>
+    title="LEAVE YOUR MARK"
 
-        <p v-if="error" class="error-message" role="alert">
-          {{ error }}
-        </p>
+    subtitle="DIGITAL WALL"
 
-        <button class="secondary-button" @click="closeScanner">Cancelar</button>
-      </section>
-    </div>
-  </Teleport>
+    color="#498dc1"
+
+    :icon="Palette"
+
+    heading="Deixa a tua marca."
+
+    description="
+      Participa numa experiência coletiva
+      de criatividade digital e deixa a tua
+      marca no Dia do Patrono.
+    "
+
+    details="
+      Descobre como a programação,
+      o design e a tecnologia podem
+      transformar ideias individuais
+      numa criação coletiva.
+    "
+
+    location="CTE · Local a definir"
+
+    qr-code="CODE-EXPERIENCE-WALL-2026"
+
+    :steps="steps"
+
+  />
+
 </template>

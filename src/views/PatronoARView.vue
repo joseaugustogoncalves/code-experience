@@ -1,61 +1,170 @@
-<script setup>
-import { ScanLine, Camera, MapPin, Smartphone, ArrowRight } from 'lucide-vue-next'
 
+<script setup>
 import { ref } from 'vue'
 
-const showMessage = ref(false)
+import {
+  ScanFace,
+  Camera,
+  ArrowUpRight,
+  ScanLine,
+  Smartphone
+} from 'lucide-vue-next'
+
+import MissionLayout from '../components/MissionLayout.vue'
+
+const started = ref(false)
+
+function startAR() {
+  started.value = true
+}
 </script>
 
 <template>
-  <main class="page-container">
-    <section class="activity-hero ar-hero">
-      <span class="hero-number">EXPERIÊNCIA 02</span>
 
-      <ScanLine :size="80" :stroke-width="1.3" />
+  <MissionLayout
+    mission-id="ar"
+    number="02"
+    title="REALITY UNLOCKED"
+    subtitle="PATRONO AR"
+    color="#43d46b"
+    :icon="ScanFace"
+  >
 
-      <h1>Patrono AR</h1>
+    <div class="mission-grid">
 
-      <p>Descobre uma nova realidade</p>
-    </section>
+      <!-- INFORMAÇÕES -->
 
-    <section class="activity-details">
-      <h2>José Afonso em realidade aumentada</h2>
+      <section class="mission-panel">
 
-      <p>
-        Descobre a vida, a obra e o legado do Patrono através de uma experiência que combina o mundo
-        real com conteúdos digitais.
-      </p>
-
-      <div class="info-item">
-        <MapPin />
-        <div>
-          <strong>Local</strong>
-          <p>Exposição do Patrono.</p>
+        <div class="mission-panel-label">
+          <Smartphone :size="16" />
+          // YOUR_OBJECTIVE
         </div>
-      </div>
 
-      <div class="info-item">
-        <Camera />
-        <div>
-          <strong>Como funciona?</strong>
-          <p>Aponta a câmara do teu telemóvel para os cartazes da exposição.</p>
+        <h2>A realidade não tem limites.</h2>
+
+        <p>
+          Descobre José Afonso, patrono da nossa
+          escola, através de uma experiência
+          de realidade aumentada.
+        </p>
+
+        <p>
+          Utiliza a câmara do teu telemóvel
+          para explorar conteúdos digitais
+          sobrepostos ao mundo real.
+        </p>
+
+        <ol class="mission-steps">
+
+          <li class="mission-step">
+
+            <span class="mission-step-number">
+              01
+            </span>
+
+            <div>
+              <strong>Ativa a câmara</strong>
+
+              <p>
+                Autoriza o acesso à câmara
+                do teu dispositivo.
+              </p>
+            </div>
+
+          </li>
+
+          <li class="mission-step">
+
+            <span class="mission-step-number">
+              02
+            </span>
+
+            <div>
+              <strong>Localiza o marcador</strong>
+
+              <p>
+                Aponta a câmara para o marcador
+                de realidade aumentada.
+              </p>
+            </div>
+
+          </li>
+
+          <li class="mission-step">
+
+            <span class="mission-step-number">
+              03
+            </span>
+
+            <div>
+              <strong>Descobre o Patrono</strong>
+
+              <p>
+                Explora os conteúdos digitais
+                e conquista 200 XP.
+              </p>
+            </div>
+
+          </li>
+
+        </ol>
+
+      </section>
+
+      <!-- AR INTERFACE -->
+
+      <section class="mission-panel mission-panel-dark">
+
+        <div class="mission-panel-label">
+          <ScanLine :size="16" />
+          // AR_INTERFACE
         </div>
-      </div>
 
-      <div class="info-item">
-        <Smartphone />
-        <div>
-          <strong>Equipamento</strong>
-          <p>Telemóvel com câmara e navegador compatível.</p>
+        <h2>Enter a new reality.</h2>
+
+        <div class="mission-placeholder">
+
+          <ScanFace :size="72" />
+
+          <p>
+            {{
+              started
+                ? 'AR_MODULE_PENDING'
+                : 'AR_MODULE_STANDBY'
+            }}
+          </p>
+
         </div>
-      </div>
 
-      <button class="primary-button" @click="showMessage = true">
-        Iniciar realidade aumentada
-        <ArrowRight :size="20" />
-      </button>
+        <button
+          type="button"
+          class="mission-action"
+          :disabled="started"
+          @click="startAR"
+        >
 
-      <p v-if="showMessage" class="notice">A experiência AR estará disponível em breve.</p>
-    </section>
-  </main>
+          <Camera :size="20" />
+
+          INICIAR AR
+
+          <ArrowUpRight :size="22" />
+
+        </button>
+
+        <p
+          v-if="started"
+          class="mission-feedback"
+          role="status"
+        >
+          O módulo de realidade aumentada
+          será disponibilizado brevemente.
+        </p>
+
+      </section>
+
+    </div>
+
+  </MissionLayout>
+
 </template>

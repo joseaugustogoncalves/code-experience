@@ -1,69 +1,140 @@
-<script setup>
-import { LockKeyhole, Target, Clock, Users, Smartphone, ArrowRight } from 'lucide-vue-next'
 
+<script setup>
 import { ref } from 'vue'
 
-const showMessage = ref(false)
+import {
+  Terminal,
+  ArrowUpRight,
+  ShieldAlert
+} from 'lucide-vue-next'
+
+import MissionLayout from '../components/MissionLayout.vue'
+
+const started = ref(false)
+
+function startMission() {
+  started.value = true
+}
 </script>
 
 <template>
-  <main class="page-container">
-    <section class="activity-hero escape-hero">
-      <span class="hero-number">EXPERIÊNCIA 01</span>
 
-      <LockKeyhole :size="80" :stroke-width="1.3" />
+  <MissionLayout
+    mission-id="escape"
+    number="01"
+    title="HACK THE SYSTEM"
+    subtitle="ESCAPE ROOM"
+    color="#f4ed32"
+    :icon="Terminal"
+  >
 
-      <h1>Escape Room</h1>
+    <div class="mission-grid">
 
-      <p>O mistério do Patrono</p>
-    </section>
+      <section class="mission-panel">
 
-    <section class="activity-details">
-      <h2>Aceitas o desafio?</h2>
-
-      <p>
-        Uma mensagem secreta encontra-se escondida na escola. Resolve os enigmas, descobre as pistas
-        e desbloqueia o mistério do Patrono.
-      </p>
-
-      <div class="info-item">
-        <Target />
-        <div>
-          <strong>Objetivo</strong>
-          <p>Descobrir a mensagem secreta.</p>
+        <div class="mission-panel-label">
+          <ShieldAlert :size="16" />
+          // YOUR_OBJECTIVE
         </div>
-      </div>
 
-      <div class="info-item">
-        <Clock />
-        <div>
-          <strong>Duração</strong>
-          <p>20 a 30 minutos.</p>
+        <h2>O sistema foi bloqueado.</h2>
+
+        <p>
+          Uma falha comprometeu o sistema.
+          A tua missão é resolver um conjunto
+          de desafios e recuperar o acesso.
+        </p>
+
+        <p>
+          Utiliza o raciocínio lógico,
+          a criatividade e os teus conhecimentos
+          de tecnologia.
+        </p>
+
+        <ol class="mission-steps">
+
+          <li class="mission-step">
+
+            <span class="mission-step-number">01</span>
+
+            <div>
+              <strong>Analisa as pistas</strong>
+              <p>Observa cuidadosamente cada desafio.</p>
+            </div>
+
+          </li>
+
+          <li class="mission-step">
+
+            <span class="mission-step-number">02</span>
+
+            <div>
+              <strong>Resolve os enigmas</strong>
+              <p>Descobre os códigos necessários.</p>
+            </div>
+
+          </li>
+
+          <li class="mission-step">
+
+            <span class="mission-step-number">03</span>
+
+            <div>
+              <strong>Desbloqueia o sistema</strong>
+              <p>Conclui a missão e conquista 200 XP.</p>
+            </div>
+
+          </li>
+
+        </ol>
+
+      </section>
+
+      <section class="mission-panel mission-panel-dark">
+
+        <div class="mission-panel-label">
+          // ACCESS_TERMINAL
         </div>
-      </div>
 
-      <div class="info-item">
-        <Users />
-        <div>
-          <strong>Participação</strong>
-          <p>Individual ou em equipa.</p>
+        <h2>Ready to hack?</h2>
+
+        <div class="mission-placeholder">
+
+          <Terminal :size="72" />
+
+          <p>
+            {{
+              started
+                ? 'CHALLENGE_MODULE_PENDING'
+                : 'SYSTEM LOCKED'
+            }}
+          </p>
+
         </div>
-      </div>
 
-      <div class="info-item">
-        <Smartphone />
-        <div>
-          <strong>Equipamento</strong>
-          <p>O teu telemóvel.</p>
-        </div>
-      </div>
+        <button
+          type="button"
+          class="mission-action"
+          :disabled="started"
+          @click="startMission"
+        >
+          INICIAR MISSÃO
+          <ArrowUpRight :size="22" />
+        </button>
 
-      <button class="primary-button" @click="showMessage = true">
-        Começar o desafio
-        <ArrowRight :size="20" />
-      </button>
+        <p
+          v-if="started"
+          class="mission-feedback"
+          role="status"
+        >
+          Os desafios serão disponibilizados
+          brevemente.
+        </p>
 
-      <p v-if="showMessage" class="notice">As missões estarão disponíveis em breve.</p>
-    </section>
-  </main>
+      </section>
+
+    </div>
+
+  </MissionLayout>
+
 </template>
