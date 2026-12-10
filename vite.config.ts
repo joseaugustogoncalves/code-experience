@@ -13,5 +13,5 @@ export default defineConfig({
     },
   },
 
-  base: '/code-experience/',
+  base: '/cyber-defender/',
 })
