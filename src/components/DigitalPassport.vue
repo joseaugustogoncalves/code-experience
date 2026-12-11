@@ -1,375 +1,293 @@
-
 <script setup>
 import { computed } from 'vue'
 
 import {
-  Fingerprint,
   Terminal,
   ScanFace,
   Gamepad2,
   Palette,
+  Microscope,
   Lock,
   CheckCircle,
-  Trophy
+  Trophy,
+  Zap
 } from 'lucide-vue-next'
 
+import { activities } from '../data/activities'
 import { usePassport } from '../composables/usePassport'
 
-const { isCompleted } = usePassport()
+const {
+  completedCount,
+  totalActivities,
+  remainingActivities,
+  totalPoints,
+  maxPoints,
+  progress,
+  isMaster,
+  isCompleted
+} = usePassport()
 
-const missions = [
-  {
-    id: 'escape',
-    name: 'ESCAPE',
-    icon: Terminal,
-    color: '#f4ed32'
-  },
-  {
-    id: 'ar',
-    name: 'AR',
-    icon: ScanFace,
-    color: '#43d46b'
-  },
-  {
-    id: 'motion',
-    name: 'MOTION',
-    icon: Gamepad2,
-    color: '#f39222'
-  },
-  {
-    id: 'wall',
-    name: 'WALL',
-    icon: Palette,
-    color: '#498dc1'
-  }
+const icons = [
+  Terminal,
+  ScanFace,
+  Gamepad2,
+  Palette,
+  Microscope
 ]
 
-const xpPerMission = 200
-const totalMissions = missions.length
-const totalXP = totalMissions * xpPerMission
+const colors = [
+  '#f4ed32',
+  '#43d46b',
+  '#f39222',
+  '#498dc1',
+  '#a78bfa'
+]
 
-const completedCount = computed(() => {
-  return missions.filter(
-    mission => isCompleted(mission.id)
-  ).length
+const totalSegments = 20
+
+const activeSegments = computed(() =>
+  Math.round((progress.value / 100) * totalSegments)
+)
+
+const level = computed(() => completedCount.value + 1)
+
+const levelName = computed(() => {
+  if (isMaster.value) {
+    return 'CODE MASTER'
+  }
+
+  if (completedCount.value === 0) {
+    return 'ROOKIE'
+  }
+
+  if (progress.value < 50) {
+    return 'EXPLORER'
+  }
+
+  if (progress.value < 80) {
+    return 'HACKER'
+  }
+
+  return 'EXPERT'
 })
-
-const currentXP = computed(() => {
-  return completedCount.value * xpPerMission
-})
-
-const progress = computed(() => {
-  return (completedCount.value / totalMissions) * 100
-})
-
-const level = computed(() => {
-  return completedCount.value + 1
-})
-
-const allCompleted = computed(() => {
-  return completedCount.value === totalMissions
-})
-
-function formatNumber(number, digits = 2) {
-  return String(number).padStart(digits, '0')
-}
 </script>
 
 <template>
+  <section class="digital-passport">
 
-  <section
-    class="digital-passport"
-    :class="{ 'passport-completed': allCompleted }"
-    aria-label="Passaporte digital"
-  >
-
-    <!-- SYSTEM STATUS -->
-
-    <div class="passport-system">
-
-      <div class="passport-online">
-
-        <span class="online-dot"></span>
-
-        SYSTEM READY // PLAYER_001
-
-      </div>
-
-      <Fingerprint
-        :size="30"
-        class="passport-fingerprint"
-      />
-
-    </div>
-
-    <!-- PASSPORT HEADER -->
+    <!-- HEADER -->
 
     <div class="passport-header">
-
       <div class="passport-heading">
+        <div class="passport-icon">
+          <Terminal :size="28" />
+        </div>
 
-        <h2 class="passport-title">
-          DIGITAL
-          <span>PASSPORT_</span>
-        </h2>
+        <div>
+          <span class="passport-label">
+            YOUR PERSONAL PROGRESS
+          </span>
 
-        <p class="passport-subtitle">
-          YOUR PROGRESS. YOUR JOURNEY.
-        </p>
-
+          <h2 class="passport-title">
+            DIGITAL PASSPORT<span>_</span>
+          </h2>
+        </div>
       </div>
 
-      <div class="passport-counter">
+      <div class="level-badge">
+        LEVEL_{{ String(level).padStart(2, '0') }}
+      </div>
+    </div>
 
-        <strong>
-          {{ completedCount }}/{{ totalMissions }}
-        </strong>
+    <!-- STATISTICS -->
 
-        <span>MISSIONS</span>
+    <div class="passport-stats">
 
+      <div class="stat-item">
+        <span class="stat-label">
+          EXPERIENCE POINTS
+        </span>
+
+        <div class="stat-value xp-value">
+          <Zap :size="24" />
+
+          <strong>{{ totalPoints }}</strong>
+
+          <span>/ {{ maxPoints }} XP</span>
+        </div>
+      </div>
+
+      <div class="stat-item">
+        <span class="stat-label">
+          MISSIONS COMPLETED
+        </span>
+
+        <div class="stat-value">
+          <strong>{{ completedCount }}</strong>
+
+          <span>/ {{ totalActivities }}</span>
+        </div>
+      </div>
+
+      <div class="stat-item">
+        <span class="stat-label">
+          CURRENT STATUS
+        </span>
+
+        <div class="status-value">
+          {{ levelName }}
+        </div>
       </div>
 
     </div>
 
-    <!-- MISSION STAMPS -->
+    <!-- PROGRESS -->
 
-    <div class="passport-stamps">
+    <div class="progress-section">
+
+      <div class="progress-header">
+        <span>MISSION PROGRESS</span>
+        <strong>{{ progress }}%</strong>
+      </div>
 
       <div
-        v-for="(mission, index) in missions"
-        :key="mission.id"
-        class="passport-stamp"
+        class="progress-bar"
+        role="progressbar"
+        aria-label="Progresso das missões"
+        :aria-valuenow="progress"
+        :aria-valuemin="0"
+        :aria-valuemax="100"
+      >
+        <span
+          v-for="segment in totalSegments"
+          :key="segment"
+          class="progress-segment"
+          :class="{
+            active: segment <= activeSegments
+          }"
+        />
+      </div>
+
+    </div>
+
+    <!-- MISSIONS -->
+
+    <div class="missions-header">
+      <span>COLLECT YOUR STAMPS_</span>
+
+      <span>
+        {{ completedCount }}/{{ totalActivities }}
+      </span>
+    </div>
+
+    <div class="missions-grid">
+
+      <RouterLink
+        v-for="(activity, index) in activities"
+        :key="activity.id"
+        :to="activity.route"
+        class="mission-stamp"
         :class="{
-          completed: isCompleted(mission.id)
+          completed: isCompleted(activity.id)
         }"
         :style="{
-          '--mission-color': mission.color
+          '--stamp-color': colors[index] || '#f4ed32'
         }"
-        :aria-label="`${mission.name}: ${
-          isCompleted(mission.id)
-            ? 'Concluída'
-            : 'Por concluir'
-        }`"
       >
 
-        <span class="stamp-number">
-          MISSION_{{ formatNumber(index + 1) }}
-        </span>
+        <div class="stamp-header">
 
-        <component
-          :is="mission.icon"
-          class="stamp-icon"
-          :size="36"
-        />
-
-        <span class="stamp-name">
-          {{ mission.name }}
-        </span>
-
-        <div class="stamp-status">
+          <span>
+            MISSION_{{ String(index + 1).padStart(2, '0') }}
+          </span>
 
           <CheckCircle
-            v-if="isCompleted(mission.id)"
-            :size="16"
+            v-if="isCompleted(activity.id)"
+            :size="17"
+            class="stamp-check"
           />
 
           <Lock
             v-else
             :size="16"
+            class="stamp-lock"
           />
-
-          <span>
-            {{
-              isCompleted(mission.id)
-                ? 'COMPLETED'
-                : 'PENDING'
-            }}
-          </span>
 
         </div>
 
-      </div>
+        <div class="stamp-icon">
+          <component
+            :is="icons[index] || Terminal"
+            :size="38"
+          />
+        </div>
 
-    </div>
+        <h3 class="stamp-title">
+          {{ activity.title }}
+        </h3>
 
-    <!-- EXPERIENCE POINTS -->
-
-    <div class="passport-xp">
-
-      <span class="xp-label">
-        EXPERIENCE POINTS
-      </span>
-
-      <div class="xp-value">
-
-        <strong>
-          {{ formatNumber(currentXP, 3) }}
-        </strong>
-
-        <span>
-          / {{ totalXP }} XP
+        <span class="stamp-points">
+          +{{ activity.points }} XP
         </span>
 
+        <div class="stamp-status">
+          {{
+            isCompleted(activity.id)
+              ? 'COMPLETED'
+              : 'LOCKED'
+          }}
+        </div>
+
+      </RouterLink>
+
+    </div>
+
+    <!-- FOOTER -->
+
+    <div v-if="isMaster" class="master-panel">
+
+      <Trophy :size="42" />
+
+      <div>
+        <h3>CODE MASTER_</h3>
+
+        <p>
+          Parabéns! Concluíste todas as missões
+          do Code Experience.
+        </p>
       </div>
 
     </div>
 
-    <!-- SEGMENTED PROGRESS BAR -->
+    <div v-else class="passport-footer">
 
-    <div
-      class="xp-progress"
-      role="progressbar"
-      aria-label="Progresso das missões"
-      :aria-valuenow="progress"
-      :aria-valuemin="0"
-      :aria-valuemax="100"
-    >
-
-      <div
-        v-for="segment in 20"
-        :key="segment"
-        class="xp-segment"
-        :class="{
-          active: segment <= progress / 5
-        }"
-      ></div>
-
-    </div>
-
-    <!-- PLAYER LEVEL -->
-
-    <div class="passport-level">
+      <div class="footer-status">
+        <span class="status-dot"></span>
+        KEEP EXPLORING_
+      </div>
 
       <span>
-        LEVEL_{{ formatNumber(level) }}
+        {{ remainingActivities }}
+        {{ remainingActivities === 1
+          ? 'MISSION LEFT'
+          : 'MISSIONS LEFT' }}
       </span>
-
-      <strong>
-        {{ progress }}% COMPLETE
-      </strong>
-
-    </div>
-
-    <!-- STATUS MESSAGE -->
-
-    <div
-      class="passport-message"
-      aria-live="polite"
-    >
-
-      <Trophy
-        v-if="allCompleted"
-        :size="28"
-        class="message-icon"
-      />
-
-      <Terminal
-        v-else
-        :size="28"
-        class="message-icon"
-      />
-
-      <div class="message-content">
-
-        <strong v-if="allCompleted">
-          ALL MISSIONS COMPLETED
-        </strong>
-
-        <strong v-else>
-          MISSION STATUS: IN PROGRESS
-        </strong>
-
-        <p v-if="allCompleted">
-          Parabéns! Completaste todas as missões
-          e conquistaste o teu passaporte digital.
-        </p>
-
-        <p v-else>
-          Completa as quatro missões para
-          desbloquear o teu passaporte digital.
-        </p>
-
-      </div>
-
-    </div>
-
-    <!-- PASSPORT FOOTER -->
-
-    <div class="passport-footer">
-
-      <span>CODE_EXPERIENCE // 2026</span>
-
-      <div class="passport-colors">
-        <span></span>
-        <span></span>
-        <span></span>
-        <span></span>
-      </div>
 
     </div>
 
   </section>
-
 </template>
 
 <style scoped>
-
-/* =====================================
-   PASSPORT VARIABLES
-===================================== */
-
 .digital-passport {
-  --passport-bg: #10233b;
-  --passport-surface: #192f49;
-  --passport-border: #354960;
-  --passport-muted: #9fb4ce;
-  --passport-yellow: #f4ed32;
-  --passport-green: #43d46b;
-  --passport-blue: #1e4b82;
-
-  --passport-font:
-    'Space Grotesk', sans-serif;
-
-  --passport-font-code:
-    'Space Mono', monospace;
-
-  --passport-font-gaming:
-    'Chakra Petch', sans-serif;
-
   position: relative;
-  overflow: hidden;
 
-  box-sizing: border-box;
   width: 100%;
   min-width: 0;
+
   padding: 32px;
 
-  background: var(--passport-bg);
-  color: #ffffff;
-
-  border: 1px solid var(--passport-border);
-  border-left: 6px solid var(--passport-green);
-  border-radius: 0;
-
-  box-shadow: 5px 5px 0 var(--passport-blue);
-
-  font-family: var(--passport-font);
-}
-
-.digital-passport *,
-.digital-passport *::before,
-.digital-passport *::after {
-  box-sizing: border-box;
-}
-
-/* =====================================
-   TECHNOLOGY BACKGROUND
-===================================== */
-
-.digital-passport::before {
-  content: '';
-  position: absolute;
-  inset: 0;
+  background-color: #10233b;
 
   background-image:
     linear-gradient(
@@ -383,407 +301,323 @@ function formatNumber(number, digits = 2) {
     );
 
   background-size: 24px 24px;
-  pointer-events: none;
+
+  color: #ffffff;
+
+  border: 2px solid #10233b;
+  box-shadow: 6px 6px 0 #498dc1;
 }
 
-.digital-passport > * {
-  position: relative;
-}
-
-/* =====================================
-   SYSTEM STATUS
-===================================== */
-
-.passport-system {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-
-  margin-bottom: 24px;
-}
-
-.passport-online {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-
-  min-width: 0;
-
-  color: var(--passport-muted);
-
-  font-family: var(--passport-font-code);
-  font-size: 11px;
-  letter-spacing: 1px;
-}
-
-.online-dot {
-  width: 8px;
-  height: 8px;
-  flex-shrink: 0;
-
-  background: var(--passport-green);
-  border-radius: 50%;
-
-  box-shadow: 0 0 12px var(--passport-green);
-
-  animation: online-pulse 2s infinite;
-}
-
-@keyframes online-pulse {
-  50% {
-    opacity: .4;
-  }
-}
-
-.passport-fingerprint {
-  flex-shrink: 0;
-  color: var(--passport-yellow);
-}
-
-/* =====================================
-   PASSPORT HEADER
-===================================== */
+/* HEADER */
 
 .passport-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 20px;
 
   padding-bottom: 24px;
-  margin-bottom: 24px;
+  margin-bottom: 28px;
 
-  border-bottom: 1px solid var(--passport-border);
+  border-bottom: 1px solid rgba(255, 255, 255, .2);
 }
 
 .passport-heading {
+  display: flex;
+  align-items: center;
+  gap: 16px;
   min-width: 0;
 }
 
-.passport-title {
-  margin: 0;
+.passport-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
 
-  color: #ffffff;
+  width: 56px;
+  height: 56px;
+  flex-shrink: 0;
 
-  font-family: var(--passport-font-gaming);
-  font-size: clamp(32px, 5vw, 56px);
+  background: #f4ed32;
+  color: #10233b;
+
+  box-shadow: 4px 4px 0 #498dc1;
+}
+
+.passport-label {
+  display: block;
+
+  margin-bottom: 6px;
+
+  font-family: var(--font-code);
+  font-size: 10px;
   font-weight: 700;
 
-  line-height: .95;
-  letter-spacing: -2px;
+  letter-spacing: 1px;
+  color: #aab9ca;
+}
 
+.passport-title {
+  font-family: var(--font-gaming);
+  font-size: clamp(24px, 4vw, 38px);
+  line-height: 1;
+  font-weight: 700;
   overflow-wrap: anywhere;
 }
 
 .passport-title span {
-  color: var(--passport-yellow);
+  color: #f4ed32;
 }
 
-.passport-subtitle {
-  margin: 12px 0 0;
+.level-badge {
+  padding: 10px 14px;
 
-  color: var(--passport-muted);
-
-  font-family: var(--passport-font-code);
-  font-size: 11px;
-  letter-spacing: 1px;
-}
-
-/* =====================================
-   MISSION COUNTER
-===================================== */
-
-.passport-counter {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  flex-shrink: 0;
-}
-
-.passport-counter strong {
-  color: var(--passport-yellow);
-
-  font-family: var(--passport-font-gaming);
-  font-size: 64px;
-  font-weight: 700;
-
-  line-height: 1;
-  letter-spacing: -4px;
-}
-
-.passport-counter span {
-  margin-top: 8px;
-
-  color: var(--passport-muted);
-
-  font-family: var(--passport-font-code);
-  font-size: 11px;
-  letter-spacing: 2px;
-}
-
-/* =====================================
-   MISSION STAMPS
-===================================== */
-
-.passport-stamps {
-  display: grid;
-
-  grid-template-columns:
-    repeat(4, minmax(0, 1fr));
-
-  align-items: stretch;
-  gap: 16px;
-
-  width: 100%;
-  margin-bottom: 28px;
-}
-
-.passport-stamp {
-  position: relative;
-
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-
-  min-width: 0;
-  min-height: 160px;
-  padding: 18px 10px;
-
-  background: var(--passport-surface);
-  color: #ffffff;
-
-  border: 1px solid #526781;
-  border-bottom: 4px solid var(--mission-color);
-
-  transition:
-    background .3s ease,
-    color .3s ease,
-    border-color .3s ease;
-}
-
-.stamp-number {
-  color: var(--passport-muted);
-
-  font-family: var(--passport-font-code);
-  font-size: 10px;
-}
-
-.stamp-icon {
-  width: 36px;
-  height: 36px;
-
-  color: var(--mission-color);
-  stroke-width: 1.7;
-}
-
-.stamp-name {
-  font-family: var(--passport-font-gaming);
-  font-size: 18px;
-  font-weight: 700;
-  letter-spacing: 1px;
-}
-
-.stamp-status {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-
-  color: var(--passport-muted);
-
-  font-family: var(--passport-font-code);
-  font-size: 9px;
-}
-
-.stamp-status svg {
-  flex-shrink: 0;
-}
-
-/* =====================================
-   COMPLETED MISSION
-===================================== */
-
-.passport-stamp.completed {
-  background: var(--mission-color);
+  background: #f4ed32;
   color: #10233b;
 
-  border-color: var(--mission-color);
-
-  box-shadow: 0 0 20px #ffffff15;
-
-  animation: mission-unlocked .4s ease;
-}
-
-.passport-stamp.completed .stamp-number,
-.passport-stamp.completed .stamp-icon,
-.passport-stamp.completed .stamp-status {
-  color: #10233b;
-}
-
-@keyframes mission-unlocked {
-
-  0% {
-    transform: scale(.95);
-  }
-
-  60% {
-    transform: scale(1.03);
-  }
-
-  100% {
-    transform: scale(1);
-  }
-
-}
-
-/* =====================================
-   EXPERIENCE POINTS
-===================================== */
-
-.passport-xp {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px;
-
-  margin-bottom: 14px;
-}
-
-.xp-label {
-  color: var(--passport-muted);
-
-  font-family: var(--passport-font-code);
+  font-family: var(--font-code);
   font-size: 12px;
-  letter-spacing: .5px;
+  font-weight: 700;
+}
+
+/* STATISTICS */
+
+.passport-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+
+  margin-bottom: 30px;
+}
+
+.stat-item {
+  min-width: 0;
+}
+
+.stat-label {
+  display: block;
+
+  margin-bottom: 10px;
+
+  font-family: var(--font-code);
+  font-size: 10px;
+  font-weight: 700;
+
+  letter-spacing: 1px;
+  color: #aab9ca;
+}
+
+.stat-value {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  font-family: var(--font-gaming);
+}
+
+.stat-value strong {
+  font-size: clamp(28px, 4vw, 42px);
+  line-height: 1;
+}
+
+.stat-value span {
+  font-family: var(--font-code);
+  font-size: 13px;
+  color: #aab9ca;
 }
 
 .xp-value {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-
-  font-family: var(--passport-font-code);
-  white-space: nowrap;
+  color: #f4ed32;
 }
 
-.xp-value strong {
-  color: var(--passport-yellow);
+.xp-value svg {
+  align-self: center;
+}
 
-  font-size: 34px;
+.status-value {
+  font-family: var(--font-gaming);
+  font-size: clamp(24px, 3vw, 34px);
   font-weight: 700;
-  line-height: 1;
+
+  color: #43d46b;
 }
 
-.xp-value span {
-  color: var(--passport-muted);
-  font-size: 13px;
+/* PROGRESS */
+
+.progress-section {
+  margin-bottom: 30px;
 }
 
-/* =====================================
-   SEGMENTED PROGRESS BAR
-===================================== */
+.progress-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
 
-.xp-progress {
+  margin-bottom: 12px;
+
+  font-family: var(--font-code);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.progress-header strong {
+  color: #f4ed32;
+}
+
+.progress-bar {
   display: grid;
-
-  grid-template-columns:
-    repeat(20, minmax(0, 1fr));
-
+  grid-template-columns: repeat(20, minmax(0, 1fr));
   gap: 5px;
-  width: 100%;
 }
 
-.xp-segment {
+.progress-segment {
   height: 14px;
+  background: #34465c;
 
-  background: var(--passport-border);
-
-  transition:
-    background .4s ease,
-    box-shadow .4s ease;
+  transition: background .2s ease;
 }
 
-.xp-segment.active {
-  background: var(--passport-green);
-
-  box-shadow: 0 0 8px #43d46b55;
+.progress-segment.active {
+  background: #f4ed32;
 }
 
-/* =====================================
-   PLAYER LEVEL
-===================================== */
+/* MISSIONS */
 
-.passport-level {
+.missions-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
 
-  margin-top: 16px;
+  margin-bottom: 16px;
 
-  font-family: var(--passport-font-code);
-  font-size: 12px;
+  font-family: var(--font-code);
+  font-size: 11px;
+  font-weight: 700;
+  color: #aab9ca;
 }
 
-.passport-level span {
-  color: var(--passport-muted);
+.missions-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
 }
 
-.passport-level strong {
-  color: var(--passport-yellow);
-}
-
-/* =====================================
-   MISSION MESSAGE
-===================================== */
-
-.passport-message {
+.mission-stamp {
   display: flex;
-  align-items: center;
-  gap: 16px;
+  flex-direction: column;
 
-  margin-top: 28px;
-  padding: 18px;
-
-  background: #0c1c30;
-  border: 1px solid var(--passport-border);
-}
-
-.message-icon {
-  flex-shrink: 0;
-  color: var(--passport-yellow);
-}
-
-.message-content {
   min-width: 0;
-}
+  min-height: 190px;
 
-.passport-message strong {
+  padding: 14px;
+
+  background: rgba(255, 255, 255, .04);
   color: #ffffff;
 
-  font-family: var(--passport-font-code);
-  font-size: 12px;
+  border: 2px dashed #52647a;
+
+  text-decoration: none;
+
+  transition:
+    transform .2s ease,
+    border-color .2s ease,
+    background .2s ease;
+}
+
+.mission-stamp:hover {
+  transform: translateY(-4px);
+  border-color: var(--stamp-color);
+}
+
+.stamp-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+
+  font-family: var(--font-code);
+  font-size: 9px;
   font-weight: 700;
 
-  overflow-wrap: anywhere;
+  color: #aab9ca;
 }
 
-.passport-message p {
-  margin: 6px 0 0;
-
-  color: var(--passport-muted);
-
-  font-size: 14px;
-  line-height: 1.5;
+.stamp-header svg {
+  flex-shrink: 0;
 }
 
-/* =====================================
-   PASSPORT FOOTER
-===================================== */
+.stamp-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  min-height: 66px;
+
+  color: var(--stamp-color);
+}
+
+.stamp-title {
+  flex: 1;
+
+  margin-bottom: 10px;
+
+  font-family: var(--font-gaming);
+  font-size: 17px;
+  line-height: 1.1;
+
+  text-align: center;
+  text-transform: uppercase;
+  overflow-wrap: break-word;
+}
+
+.stamp-points {
+  margin-bottom: 12px;
+
+  font-family: var(--font-code);
+  font-size: 11px;
+  font-weight: 700;
+
+  color: var(--stamp-color);
+  text-align: center;
+}
+
+.stamp-status {
+  padding-top: 10px;
+
+  border-top: 1px solid #52647a;
+
+  font-family: var(--font-code);
+  font-size: 10px;
+  font-weight: 700;
+
+  color: #aab9ca;
+  text-align: center;
+}
+
+/* COMPLETED */
+
+.mission-stamp.completed {
+  background: var(--stamp-color);
+  color: #10233b;
+
+  border: 2px solid var(--stamp-color);
+  box-shadow: 3px 3px 0 rgba(255, 255, 255, .3);
+}
+
+.mission-stamp.completed .stamp-header,
+.mission-stamp.completed .stamp-icon,
+.mission-stamp.completed .stamp-points,
+.mission-stamp.completed .stamp-status {
+  color: #10233b;
+}
+
+.mission-stamp.completed .stamp-status {
+  border-color: rgba(16, 35, 59, .35);
+}
+
+/* FOOTER */
 
 .passport-footer {
   display: flex;
@@ -792,299 +626,155 @@ function formatNumber(number, digits = 2) {
   flex-wrap: wrap;
   gap: 12px;
 
-  margin-top: 24px;
-  padding-top: 16px;
+  margin-top: 26px;
+  padding-top: 20px;
 
-  border-top: 1px solid var(--passport-border);
+  border-top: 1px solid rgba(255, 255, 255, .2);
 
-  color: var(--passport-muted);
+  font-family: var(--font-code);
+  font-size: 11px;
+  font-weight: 700;
 
-  font-family: var(--passport-font-code);
-  font-size: 10px;
+  color: #aab9ca;
 }
 
-.passport-colors {
+.footer-status {
   display: flex;
-  gap: 4px;
+  align-items: center;
+  gap: 8px;
+
+  color: #f4ed32;
 }
 
-.passport-colors span {
-  width: 14px;
-  height: 14px;
+.status-dot {
+  width: 8px;
+  height: 8px;
+
+  background: #43d46b;
+  border-radius: 50%;
+
+  box-shadow: 0 0 10px #43d46b;
 }
 
-.passport-colors span:nth-child(1) {
+/* MASTER */
+
+.master-panel {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+
+  margin-top: 28px;
+  padding: 24px;
+
   background: #f4ed32;
+  color: #10233b;
+
+  box-shadow: 4px 4px 0 #43d46b;
 }
 
-.passport-colors span:nth-child(2) {
-  background: #2cad48;
+.master-panel svg {
+  flex-shrink: 0;
 }
 
-.passport-colors span:nth-child(3) {
-  background: #f39222;
+.master-panel h3 {
+  margin-bottom: 6px;
+
+  font-family: var(--font-gaming);
+  font-size: 28px;
 }
 
-.passport-colors span:nth-child(4) {
-  background: #498dc1;
+.master-panel p {
+  font-size: 14px;
+  line-height: 1.5;
 }
 
-/* =====================================
-   PASSPORT COMPLETED
-===================================== */
+/* TABLET */
 
-.passport-completed {
-  border-color: var(--passport-yellow);
-
-  box-shadow: 5px 5px 0 var(--passport-yellow);
-}
-
-.passport-completed .passport-message {
-  border-color: var(--passport-yellow);
-}
-
-.passport-completed .xp-segment.active {
-  background: var(--passport-yellow);
-
-  box-shadow: 0 0 10px #f4ed3255;
-}
-
-/* =====================================
-   TABLET
-===================================== */
-
-@media (max-width: 900px) {
-
-  .digital-passport {
-    padding: 24px;
+@media (max-width: 1000px) {
+  .missions-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-
-  .passport-title {
-    font-size: 42px;
-  }
-
-  .passport-counter strong {
-    font-size: 48px;
-  }
-
-  .passport-stamps {
-    gap: 12px;
-  }
-
-  .passport-stamp {
-    min-height: 140px;
-  }
-
-  .stamp-number {
-    font-size: 9px;
-  }
-
-  .stamp-status {
-    font-size: 8px;
-  }
-
 }
 
-/* =====================================
-   MOBILE
-===================================== */
+/* MOBILE */
 
 @media (max-width: 600px) {
-
   .digital-passport {
-    padding: 18px;
-
-    border-left-width: 4px;
-
-    box-shadow: 4px 4px 0 var(--passport-blue);
-  }
-
-  .passport-system {
-    margin-bottom: 20px;
-  }
-
-  .passport-online {
-    font-size: 9px;
-    letter-spacing: 0;
-  }
-
-  .passport-fingerprint {
-    width: 24px;
-    height: 24px;
+    padding: 20px;
+    box-shadow: 4px 4px 0 #498dc1;
   }
 
   .passport-header {
-    gap: 12px;
-
-    padding-bottom: 20px;
-    margin-bottom: 20px;
-  }
-
-  .passport-title {
-    font-size: clamp(26px, 7vw, 36px);
-    letter-spacing: -1px;
-  }
-
-  .passport-title span {
-    display: block;
-  }
-
-  .passport-subtitle {
-    font-size: 8px;
-    letter-spacing: 0;
-  }
-
-  .passport-counter strong {
-    font-size: 40px;
-    letter-spacing: -2px;
-  }
-
-  .passport-counter span {
-    font-size: 9px;
-    letter-spacing: 1px;
-  }
-
-  /* DOIS CARIMBOS POR LINHA */
-
-  .passport-stamps {
-    grid-template-columns:
-      repeat(2, minmax(0, 1fr));
-
-    gap: 12px;
+    gap: 16px;
     margin-bottom: 24px;
   }
 
-  .passport-stamp {
-    min-height: 140px;
-    padding: 14px 8px;
-    gap: 10px;
-  }
-
-  .stamp-icon {
-    width: 32px;
-    height: 32px;
-  }
-
-  .stamp-name {
-    font-size: 16px;
-  }
-
-  .stamp-number {
-    font-size: 9px;
-  }
-
-  .stamp-status {
-    font-size: 8px;
-  }
-
-  .xp-label {
-    font-size: 9px;
-  }
-
-  .xp-value {
-    gap: 5px;
-  }
-
-  .xp-value strong {
-    font-size: 26px;
-  }
-
-  .xp-value span {
-    font-size: 10px;
-  }
-
-  .xp-progress {
-    gap: 3px;
-  }
-
-  .xp-segment {
-    height: 12px;
-  }
-
-  .passport-level {
-    font-size: 10px;
-  }
-
-  .passport-message {
-    align-items: flex-start;
-
-    padding: 14px;
+  .passport-heading {
     gap: 12px;
-    margin-top: 22px;
   }
 
-  .passport-message strong {
-    font-size: 10px;
-  }
-
-  .passport-message p {
-    font-size: 12px;
-  }
-
-  .passport-footer {
-    font-size: 8px;
-  }
-
-  .passport-colors span {
-    width: 12px;
-    height: 12px;
-  }
-
-}
-
-/* =====================================
-   SMALL MOBILE
-===================================== */
-
-@media (max-width: 360px) {
-
-  .digital-passport {
-    padding: 12px;
+  .passport-icon {
+    width: 42px;
+    height: 42px;
   }
 
   .passport-title {
     font-size: 24px;
   }
 
-  .passport-counter strong {
+  .passport-label {
+    font-size: 9px;
+  }
+
+  .passport-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+  }
+
+  .stat-item:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .stat-value strong {
     font-size: 32px;
   }
 
-  .passport-stamps {
-    gap: 8px;
+  .missions-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
   }
 
-  .passport-stamp {
-    min-height: 125px;
-    padding: 10px 4px;
+  .mission-stamp {
+    padding: 12px;
+    min-height: 180px;
   }
 
-  .stamp-name {
-    font-size: 14px;
+  .stamp-title {
+    font-size: 16px;
   }
 
-  .passport-message {
-    padding: 10px;
+  .progress-bar {
+    gap: 3px;
   }
 
+  .progress-segment {
+    height: 12px;
+  }
+
+  .master-panel {
+    padding: 16px;
+    gap: 12px;
+  }
 }
 
-/* =====================================
-   ACCESSIBILITY
-===================================== */
-
 @media (prefers-reduced-motion: reduce) {
-
-  .online-dot,
-  .passport-stamp.completed {
-    animation: none;
-  }
-
-  .passport-stamp,
-  .xp-segment {
+  .mission-stamp,
+  .progress-segment {
     transition: none;
   }
 
+  .mission-stamp:hover {
+    transform: none;
+  }
 }
-
 </style>

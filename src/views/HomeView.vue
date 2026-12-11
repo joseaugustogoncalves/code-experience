@@ -153,7 +153,7 @@ function scrollToActivities() {
 
         <p class="section-description">
           Explora. Experimenta. Supera os desafios.
-          Completa as quatro missões e conquista
+          Completa as missões e conquista
           o teu passaporte digital.
         </p>
 
@@ -465,32 +465,29 @@ function scrollToActivities() {
 
 .activities-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   align-items: stretch;
-  gap: 24px;
+  gap: 20px;
   width: 100%;
+  min-width: 0;
 }
 
-/* TABLET — 2 COLUNAS */
+@media (max-width: 1200px) {
+  .activities-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
 
-@media (max-width: 1100px) {
-
+@media (max-width: 900px) {
   .activities-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 20px;
   }
-
 }
 
-/* MOBILE — 1 COLUNA */
-
 @media (max-width: 600px) {
-
   .activities-grid {
     grid-template-columns: minmax(0, 1fr);
-    gap: 20px;
   }
-
 }
 
 /* ==============================

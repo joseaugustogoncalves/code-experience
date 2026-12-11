@@ -76,7 +76,7 @@ const steps = [
       como interagimos com a tecnologia.
     "
 
-    location="CTE — Sala a definir"
+    location="CTE — Sala CTE1"
 
     qr-code="CODE-EXPERIENCE-MOTION-2026"
 

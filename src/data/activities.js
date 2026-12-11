@@ -1,13 +1,13 @@
+import { Lock, ScanFace, Gamepad2, Palette, Microscope } from 'lucide-vue-next'
+
 export const activities = [
   {
     id: 'escape-room',
     number: '01',
     title: 'Escape Room',
     subtitle: 'O mistério do Patrono',
-    description:
-      'Resolve enigmas, descobre pistas e desbloqueia a mensagem secreta.',
-    instructions:
-      'Utiliza o teu telemóvel para resolver os desafios espalhados pela escola.',
+    description: 'Resolve enigmas, descobre pistas e desbloqueia a mensagem secreta.',
+    instructions: 'Utiliza o teu telemóvel para resolver os desafios espalhados pela escola.',
     color: '#1E4B82',
     background: '#EDF4FC',
     icon: 'lock',
@@ -20,19 +20,19 @@ export const activities = [
   {
     id: 'patrono-ar',
     number: '02',
-    title: 'Patrono AR',
-    subtitle: 'Uma nova realidade',
+    title: 'Discografia de José Afonso',
+    subtitle: 'REALIDADE AUMENTADA',
     description:
-      'Descobre José Afonso através da realidade aumentada.',
-    instructions:
-      'Aponta a câmara do teu telemóvel para os cartazes da exposição.',
+      'Descobre a vida, a música e o legado de José Afonso através de uma experiência de realidade aumentada.',
+
+    instructions: 'Aponta a câmara do teu telemóvel para os cartazes da exposição.',
     color: '#B28B00',
     background: '#FFFCE3',
     icon: 'ar',
     route: '/patrono-ar',
     type: 'mobile',
     duration: '10 minutos',
-    location: 'Exposição do Patrono',
+    location: 'Biblioteca da Escola Secundária José Afonso',
     points: 200,
   },
   {
@@ -40,8 +40,7 @@ export const activities = [
     number: '03',
     title: 'Motion Gaming',
     subtitle: 'O teu corpo é o comando',
-    description:
-      'Experimenta jogos controlados pelos movimentos do teu corpo.',
+    description: 'Experimenta jogos controlados pelos movimentos do teu corpo.',
     instructions:
       'Dirige-te ao espaço da atividade e experimenta os jogos. No final, solicita o QR Code ao dinamizador.',
     color: '#259D43',
@@ -50,7 +49,7 @@ export const activities = [
     route: '/motion-gaming',
     type: 'presencial',
     duration: '5–10 minutos',
-    location: 'Local a definir',
+    location: 'Sala CTE1',
     qrCode: 'CODE-EXPERIENCE-MOTION-2026',
     points: 200,
   },
@@ -59,8 +58,7 @@ export const activities = [
     number: '04',
     title: 'Mural Digital',
     subtitle: 'Deixa a tua marca',
-    description:
-      'Partilha a tua criatividade no mural digital da escola.',
+    description: 'Partilha a tua criatividade no mural digital da escola.',
     instructions:
       'Cria uma mensagem ou desenho no mural digital. No final, solicita o QR Code ao dinamizador.',
     color: '#D97706',
@@ -72,5 +70,17 @@ export const activities = [
     location: 'Local a definir',
     qrCode: 'CODE-EXPERIENCE-WALL-2026',
     points: 200,
+  },
+  {
+    id: 'micro',
+    number: '05',
+    title: 'Micro Aventura',
+    subtitle: 'EXPLORE THE INVISIBLE',
+    description: 'Descobre o mundo invisível através dos microscópios.',
+    location: 'Sala LB1',
+    route: '/micro-aventura',
+    color: '#a78bfa',
+    icon: Microscope,
+    xp: 200,
   },
 ]

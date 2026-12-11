@@ -1,11 +1,12 @@
-
 <script setup>
 import {
   Terminal,
   ScanFace,
   Gamepad2,
   Palette,
-  ArrowUpRight
+  Microscope,
+  ArrowUpRight,
+  MapPin
 } from 'lucide-vue-next'
 
 defineProps({
@@ -23,42 +24,35 @@ const icons = [
   Terminal,
   ScanFace,
   Gamepad2,
-  Palette
+  Palette,
+  Microscope
 ]
 
 const colors = [
   'escape',
   'ar',
   'motion',
-  'wall'
+  'wall',
+  'micro'
 ]
 </script>
 
 <template>
-
   <RouterLink
     :to="activity.route"
     class="activity-card"
     :class="colors[index]"
   >
-
     <div class="card-header">
-
       <span class="mission-label">
         MISSION_{{ String(index + 1).padStart(2, '0') }}
       </span>
 
-      <ArrowUpRight
-        :size="20"
-        class="card-arrow"
-      />
-
+      <ArrowUpRight :size="20" class="card-arrow" />
     </div>
 
     <div class="card-icon">
-
-      <component :is="icons[index]" />
-
+      <component :is="icons[index] || Terminal" />
     </div>
 
     <h3 class="card-title">
@@ -69,26 +63,24 @@ const colors = [
       {{ activity.description }}
     </p>
 
-    <div class="card-footer">
-
-      <span>+200 XP</span>
-
-      <ArrowUpRight :size="18" />
-
+    <div v-if="activity.location" class="card-location">
+      <MapPin :size="16" />
+      <span>{{ activity.location }}</span>
     </div>
 
+    <div class="card-footer">
+      <span>+{{ activity.points }} XP</span>
+      <ArrowUpRight :size="18" />
+    </div>
   </RouterLink>
-
 </template>
 
 <style scoped>
-
 .activity-card {
-  --card-color: var(--yellow);
+  --card-color: #f4ed32;
   --card-text: var(--primary-dark);
 
   position: relative;
-
   display: flex;
   flex-direction: column;
 
@@ -104,10 +96,14 @@ const colors = [
   border: 2px solid var(--primary-dark);
   box-shadow: 4px 4px 0 var(--primary-dark);
 
+  text-decoration: none;
+
   transition:
     transform .2s ease,
     box-shadow .2s ease;
 }
+
+/* CORES */
 
 .activity-card.escape {
   --card-color: #f4ed32;
@@ -126,6 +122,11 @@ const colors = [
   --card-text: #ffffff;
 }
 
+.activity-card.micro {
+  --card-color: #a78bfa;
+  --card-text: var(--primary-dark);
+}
+
 .activity-card:hover {
   transform: translate(-3px, -3px);
   box-shadow: 7px 7px 0 var(--primary-dark);
@@ -138,7 +139,6 @@ const colors = [
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-
   margin-bottom: 24px;
 }
 
@@ -176,7 +176,6 @@ const colors = [
   line-height: 1;
   letter-spacing: -1px;
   text-transform: uppercase;
-
   overflow-wrap: break-word;
 }
 
@@ -185,10 +184,29 @@ const colors = [
 .card-description {
   flex: 1;
   margin-bottom: 20px;
-
   font-size: 14px;
   line-height: 1.5;
   overflow-wrap: break-word;
+}
+
+/* LOCATION */
+
+.card-location {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  margin-bottom: 18px;
+
+  font-family: var(--font-code);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.5;
+  text-transform: uppercase;
+}
+
+.card-location svg {
+  flex-shrink: 0;
 }
 
 /* FOOTER */
@@ -211,11 +229,9 @@ const colors = [
 /* MOBILE */
 
 @media (max-width: 600px) {
-
   .activity-card {
     padding: 24px;
     min-height: 260px;
-    width: 100%;
   }
 
   .card-header {
@@ -231,30 +247,31 @@ const colors = [
     height: 22px;
   }
 
-  .card-icon {
-    margin-bottom: 20px;
-  }
-
-  .card-icon svg {
-    width: 48px;
-    height: 48px;
-  }
-
   .card-title {
     font-size: 34px;
-    line-height: 1;
   }
 
   .card-description {
     font-size: 15px;
-    line-height: 1.5;
+  }
+
+  .card-location {
+    font-size: 12px;
   }
 
   .card-footer {
     font-size: 13px;
     padding-top: 16px;
   }
-
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .activity-card {
+    transition: none;
+  }
+
+  .activity-card:hover {
+    transform: none;
+  }
+}
 </style>

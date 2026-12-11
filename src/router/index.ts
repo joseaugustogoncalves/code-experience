@@ -5,6 +5,7 @@ import EscapeRoomView from '../views/EscapeRoomView.vue'
 import PatronoARView from '../views/PatronoARView.vue'
 import MotionGamingView from '../views/MotionGamingView.vue'
 import DigitalWallView from '../views/DigitalWallView.vue'
+import MicroAventuraView from '../views/MicroAventuraView.vue'
 
 const router = createRouter({
   history: createWebHashHistory(import.meta.env.BASE_URL),
@@ -34,6 +35,11 @@ const router = createRouter({
       path: '/digital-wall',
       name: 'digital-wall',
       component: DigitalWallView,
+    },
+    {
+      path: '/micro-aventura',
+      name: 'micro-aventura',
+      component: MicroAventuraView
     },
     {
       path: '/:pathMatch(.*)*',
