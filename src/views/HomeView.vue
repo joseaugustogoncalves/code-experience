@@ -10,6 +10,7 @@ import {
 
 import DigitalPassport from '../components/DigitalPassport.vue'
 import ActivityCard from '../components/ActivityCard.vue'
+import InstallApp from '../components/InstallApp.vue'
 import { activities } from '../data/activities'
 
 const activitiesSection = ref(null)
@@ -120,7 +121,7 @@ function scrollToActivities() {
         </div>
 
         <DigitalPassport />
-
+        <InstallApp />
       </section>
 
       <!-- ACTIVITIES -->
