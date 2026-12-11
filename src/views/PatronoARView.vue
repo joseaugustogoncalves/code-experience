@@ -1,51 +1,37 @@
 <script setup>
-import { ref, computed, onBeforeUnmount } from 'vue'
-import { ScanFace } from 'lucide-vue-next'
+import {ref,computed,onMounted,onBeforeUnmount,watch,nextTick} from 'vue'
+import {ScanFace,MapPin,Music, X} from 'lucide-vue-next'
 import MissionLayout from '../components/MissionLayout.vue'
-import { usePassport } from '../composables/usePassport'
-const { completeActivity } = usePassport()
-const base = import.meta.env.BASE_URL
-const markers = [
- { title:'Com as Minhas Tamanquinhas', year:1976, image:'tamanquinhas.jpg', description:'Um álbum do período revolucionário português.' },
- { title:'Galinhas do Mato', year:1985, image:'galinhas-do-mato.jpg', description:'O último álbum de estúdio de José Afonso.' },
- { title:'Como se Fora Seu Filho', year:1983, image:'como-se-fora-seu-filho.jpg', description:'Um dos últimos trabalhos discográficos de José Afonso.' }
-]
-const active = ref(false), found = ref([]), current = ref(-1), error = ref('')
-const selected = computed(() => markers[current.value])
-let listener
-function start(){ error.value=''; current.value=-1; active.value=true }
-function stop(){ active.value=false; current.value=-1 }
-listener = e => {
- const frame = document.getElementById('patrono-frame')
- if (!frame || e.source !== frame.contentWindow || e.origin !== location.origin) return
- if(e.data?.type==='patrono-error') error.value=e.data.message
- if(e.data?.type==='patrono-found'){
-  const i=e.data.index
-  if(!Number.isInteger(i)||!markers[i]) return
-  current.value=i
-  if(!found.value.includes(i)) found.value=[...found.value,i]
-  if(found.value.length===markers.length) completeActivity('ar')
- }
-}
-window.addEventListener('message',listener)
-onBeforeUnmount(()=>window.removeEventListener('message',listener))
+import {usePassport} from '../composables/usePassport'
+import {albums} from '../data/albums'
+const base=import.meta.env.BASE_URL
+const {completeActivity}=usePassport()
+const key='patrono-discografia-v2'
+function load(){try{return [...new Set(JSON.parse(localStorage.getItem(key)||'[]').filter(i=>Number.isInteger(i)&&albums[i]))]}catch{return []}}
+const found=ref(load()), active=ref(false), detail=ref(null), current=ref(-1), frame=ref(null), error=ref(''), sound=ref(false), audioError=ref(''), scale=ref(1), spinning=ref(true)
+const selected=computed(()=>albums[current.value])
+let player, oldOverflow
+watch(found,v=>{try{localStorage.setItem(key,JSON.stringify(v))}catch{}},{deep:true})
+function stopAudio(){if(player){player.pause();player.removeAttribute('src');player.load();player=null}}
+async function play(album){stopAudio();audioError.value='';if(!sound.value||!album)return;const p=new Audio(base+'ar/audio/'+album.audio);player=p;p.loop=true;p.addEventListener('timeupdate',()=>{if(p.currentTime>=15)p.currentTime=0});try{await p.play()}catch{if(player===p)audioError.value='Excerto indisponível ou reprodução bloqueada. Verifica o MP3 e toca em Som.'}}
+function toggleSound(){sound.value=!sound.value;if(sound.value)play(active.value?selected.value:detail.value);else stopAudio()}
+function show(album){detail.value=album;play(album)}
+function closeDetail(){detail.value=null;stopAudio()}
+function start(){closeDetail();error.value='';current.value=-1;active.value=true;scale.value=1;spinning.value=true}
+function stop(){active.value=false;current.value=-1;stopAudio()}
+function control(){frame.value?.contentWindow?.postMessage({type:'controls',scale:scale.value,spinning:spinning.value},location.origin)}
+function receive(e){if(e.origin!==location.origin||e.source!==frame.value?.contentWindow)return;const d=e.data;if(d?.type==='patrono-error'){error.value=d.message;return}if(d?.type==='patrono-lost'&&current.value===d.index){current.value=-1;stopAudio()}if(d?.type==='patrono-found'&&Number.isInteger(d.index)&&albums[d.index]){current.value=d.index;if(!found.value.includes(d.index))found.value=[...found.value,d.index];if(found.value.length===albums.length)completeActivity('ar');play(albums[d.index]);control()}}
+watch([active,detail],([a,d])=>{if(a||d){if(oldOverflow===undefined){oldOverflow=document.body.style.overflow;document.body.style.overflow='hidden'}}else if(oldOverflow!==undefined){document.body.style.overflow=oldOverflow;oldOverflow=undefined}})
+onMounted(()=>window.addEventListener('message',receive));onBeforeUnmount(()=>{window.removeEventListener('message',receive);stopAudio();if(oldOverflow!==undefined)document.body.style.overflow=oldOverflow})
 </script>
 <template>
- <MissionLayout mission-id="ar" number="02" title="REALITY UNLOCKED" subtitle="PATRONO AR" color="#43d46b" :icon="ScanFace">
-  <section class="ar-panel">
-   <h2>A DISCOGRAFIA GANHA VIDA_</h2><p>Aponta a câmara para as capas dos discos e descobre os conteúdos escondidos.</p>
-   <strong>{{ found.length }}/3 DISCOS</strong>
-   <div class="ar-grid"><article v-for="(m,i) in markers" :key="i"><img :src="base+'ar/images/'+m.image" :alt="m.title"><h3>{{m.title}}</h3><p>{{m.year}}</p><small>{{found.includes(i)?'DESCOBERTO':'POR DESCOBRIR'}}</small></article></div>
-   <button class="ar-button" @click="start">INICIAR AR</button>
-   <p v-if="found.length===3">MISSÃO CONCLUÍDA // +200 XP</p>
-  </section>
-  <Teleport to="body"><section v-if="active" class="ar-overlay">
-   <iframe id="patrono-frame" :src="base+'ar/scene.html'" allow="camera; fullscreen" title="Câmara de realidade aumentada"></iframe>
-   <div class="ar-top"><strong>AR // {{found.length}}/3</strong><button @click="stop">FECHAR ×</button></div>
-   <div class="ar-info"><p v-if="error">{{error}}</p><template v-else-if="selected"><h2>{{selected.title}}</h2><p>{{selected.description}}</p><strong>José Afonso · {{selected.year}}</strong><p><a class="ar-button" :href="'https://www.youtube.com/results?search_query='+encodeURIComponent('José Afonso '+selected.title)" target="_blank" rel="noopener noreferrer">OUVIR / PROCURAR ÁLBUM</a></p></template><p v-else>Aponta a câmara para uma das capas.</p><p v-if="found.length===3">MISSÃO CONCLUÍDA // +200 XP</p></div>
-  </section></Teleport>
- </MissionLayout>
+<MissionLayout mission-id="ar" number="02" title="Discografia José Afonso" subtitle="PATRONO AR" color="#43d46b" :icon="ScanFace">
+<section class="disc"><div class="intro"><span class="tag">// EXPOSIÇÃO INTERATIVA</span><h2>OUVE. DESCOBRE. EXPLORA_</h2><p><MapPin :size="18"/> Biblioteca da Escola Secundária José Afonso</p><p>Explora as capas e aponta a câmara para os discos físicos. Descobre os nove para conquistar 200 XP.</p><button @click="start"><ScanFace/> INICIAR REALIDADE AUMENTADA</button><strong>{{found.length}} / 9 DISCOS DESCOBERTOS</strong><progress :value="found.length" max="9"/></div>
+<div class="albums"><button v-for="a in albums" :key="a.id" class="album" @click="show(a)"><div class="cover"><span>{{a.year}}<br>{{a.title}}</span><img :src="base+'ar/images/'+a.image" :alt="a.title" @error="$event.target.style.display='none'"></div><small>{{a.year}} · {{found.includes(a.index)?'DESCOBERTO':'POR DESCOBRIR'}}</small><h3>{{a.title}}</h3><span>EXPLORAR ↗</span></button></div></section>
+<Teleport to="body"><section v-if="detail" class="overlay detail" role="dialog" aria-modal="true" aria-label="Informação do disco"><article><button class="close" @click="closeDetail"><X/> FECHAR</button><img :src="base+'ar/images/'+detail.image" :alt="detail.title" @error="$event.target.style.display='none'"><span class="tag">{{detail.year}} // DISCOGRAFIA</span><h2>{{detail.title}}</h2><p>{{detail.description}}</p><p><Music :size="18"/> {{detail.song}}</p><button @click="toggleSound">{{sound?'DESLIGAR SOM':'OUVIR EXCERTO'}}</button><p v-if="audioError" role="alert">{{audioError}}</p><button @click="start">ABRIR CÂMARA AR</button></article></section>
+<section v-if="active" class="overlay ar" role="dialog" aria-modal="true" aria-label="Realidade aumentada"><iframe ref="frame" :src="base+'ar/scene.html'" allow="camera; autoplay; fullscreen" title="Câmara AR"/><header><strong>AR // {{found.length}}/9</strong><button @click="stop"><X/> FECHAR</button></header><footer><p v-if="error" role="alert">{{error}}</p><template v-else-if="selected"><h2>{{selected.title}} · {{selected.year}}</h2><p>{{selected.song}}</p><div class="controls"><button @click="toggleSound">{{sound?'SOM ON':'SOM OFF'}}</button><button @click="spinning=!spinning;control()">{{spinning?'PAUSAR':'RODAR'}}</button><label>Escala <input type="range" min="0.5" max="1.5" step="0.1" v-model.number="scale" @input="control()"></label></div><p v-if="audioError">{{audioError}}</p></template><p v-else>Aponta para uma capa da exposição.</p><strong v-if="found.length===9">MISSÃO CONCLUÍDA // +200 XP</strong></footer></section></Teleport>
+</MissionLayout>
 </template>
 <style scoped>
-.ar-panel{background:#10233b;color:white;padding:clamp(16px,4vw,32px);border-left:6px solid #43d46b}.ar-panel h2{color:#43d46b}.ar-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:24px 0}.ar-grid article{background:#192f49;padding:12px;min-width:0}.ar-grid img{width:100%;aspect-ratio:1.2;object-fit:contain}.ar-grid small{color:#43d46b}.ar-button,.ar-top button{background:#43d46b;color:#10233b;border:0;padding:14px;font-weight:bold;cursor:pointer}.ar-overlay{position:fixed;inset:0;z-index:9999;background:#081426;color:white}.ar-overlay iframe{width:100%;height:100%;border:0}.ar-top{position:absolute;top:0;left:0;right:0;padding:16px;display:flex;justify-content:space-between;align-items:center;background:#10233be8}.ar-info{position:absolute;bottom:0;left:0;right:0;padding:20px 20px max(20px,env(safe-area-inset-bottom));background:#10233bee;border-top:3px solid #43d46b}.ar-info strong{color:#43d46b}@media(max-width:600px){.ar-grid{grid-template-columns:1fr}}
+.disc,.overlay{color:#fff;font-family:var(--font-code,monospace)}.intro{background:#10233b;padding:clamp(18px,4vw,36px);border-left:6px solid #43d46b;display:grid;gap:16px}.tag,.intro strong{color:#43d46b;font-size:12px}.intro h2{font-size:clamp(24px,5vw,42px);line-height:1}.intro p{line-height:1.6}.intro p svg{vertical-align:middle}.disc button,.overlay button{cursor:pointer;border:2px solid #10233b;background:#43d46b;color:#10233b;font:700 13px var(--font-code,monospace);padding:14px;display:flex;align-items:center;justify-content:center;gap:8px}.intro progress{width:100%;accent-color:#43d46b}.albums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:24px 0}.disc .album{display:flex;flex-direction:column;align-items:stretch;text-align:left;background:#10233b;color:white;box-shadow:4px 4px #43d46b;min-width:0}.cover{aspect-ratio:1;position:relative;background:#253e56;display:grid;place-items:center;text-align:center}.cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#10233b}.album small,.album>span{color:#43d46b}.album h3{font-size:17px;line-height:1.3}.overlay{position:fixed;inset:0;z-index:9999;background:#081426;box-sizing:border-box}.detail{overflow:auto;padding:20px;display:grid;place-items:center}.detail article{width:min(100%,560px);background:#10233b;padding:24px;display:grid;gap:16px;box-sizing:border-box}.detail img{width:100%;max-height:300px;object-fit:contain}.detail p{line-height:1.7}.close{justify-self:end}.ar iframe{width:100%;height:100%;border:0}.ar header,.ar footer{position:absolute;left:0;right:0;background:#10233bee;padding:16px;box-sizing:border-box}.ar header{top:0;display:flex;justify-content:space-between;align-items:center;padding-top:max(16px,env(safe-area-inset-top))}.ar footer{bottom:0;padding-bottom:max(16px,env(safe-area-inset-bottom));border-top:3px solid #43d46b;max-height:40%;overflow:auto}.ar footer h2{font-size:20px}.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.controls label{display:flex;align-items:center;gap:8px}.controls input{max-width:100px;accent-color:#43d46b}@media(max-width:700px){.albums{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.album h3{font-size:14px}.disc .album{padding:10px}}
 </style>
