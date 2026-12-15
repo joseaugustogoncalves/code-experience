@@ -1,118 +1,142 @@
 <script setup>
-import { ref, computed, watch, onBeforeUnmount, nextTick } from 'vue'
+import { ref, computed } from 'vue'
+
 import {
   Monitor,
   MapPin,
   QrCode,
-  ArrowUpRight,
+  ArrowRight,
   CheckCircle,
   X,
   Info,
-  Terminal
+  Terminal,
 } from 'lucide-vue-next'
+
 import MissionLayout from './MissionLayout.vue'
 import QRScanner from './QRScanner.vue'
+
 import { usePassport } from '../composables/usePassport'
+
 const props = defineProps({
   missionId: {
     type: String,
-    required: true
+    required: true,
   },
   number: {
     type: String,
-    required: true
+    required: true,
   },
   title: {
     type: String,
-    required: true
+    required: true,
   },
   subtitle: {
     type: String,
-    required: true
+    required: true,
   },
   color: {
     type: String,
-    required: true
+    required: true,
   },
   icon: {
     type: [Object, Function],
-    required: true
+    required: true,
   },
   heading: {
     type: String,
-    required: true
+    required: true,
   },
   description: {
     type: String,
-    required: true
+    required: true,
   },
   details: {
     type: String,
-    default: ''
+    default: '',
   },
   location: {
     type: String,
-    required: true
+    required: true,
   },
   qrCode: {
     type: String,
-    required: true
+    default: '',
   },
   steps: {
     type: Array,
-    required: true
-  }
+    required: true,
+  },
 })
+
 const {
   isCompleted,
-  completeActivity
+  validateQRCode,
+  getActivity,
 } = usePassport()
+
 const scannerOpen = ref(false)
 const feedback = ref('')
-let previousOverflow = ''
-let previousFocus = null
-watch(scannerOpen, async (open) => {
-  if (open) {
-    previousOverflow = document.body.style.overflow
-    previousFocus = document.activeElement
-    document.body.style.overflow = 'hidden'
-    await nextTick()
-    if (scannerOpen.value) document.querySelector('.scanner-overlay button')?.focus()
-  } else {
-    document.body.style.overflow = previousOverflow
-    await nextTick()
-    if (previousFocus?.isConnected) previousFocus.focus()
-  }
-}, { flush: 'sync' })
-onBeforeUnmount(() => {
-  if (scannerOpen.value) document.body.style.overflow = previousOverflow
+
+const activity = computed(() => {
+  return getActivity(props.missionId)
 })
+
+const points = computed(() => {
+  const value = Number(activity.value?.points ?? 0)
+
+  return Number.isFinite(value) ? value : 0
+})
+
 const completed = computed(() => {
   return isCompleted(props.missionId)
 })
+
+/* ========================================
+   SCANNER
+======================================== */
+
 function openScanner() {
-  if (completed.value) return
+  if (completed.value) {
+    return
+  }
+
   feedback.value = ''
   scannerOpen.value = true
 }
+
 function closeScanner() {
   scannerOpen.value = false
   feedback.value = ''
 }
+
+/* ========================================
+   VALIDAR QR CODE
+======================================== */
+
 function handleScan(decodedText) {
   if (!scannerOpen.value || completed.value) {
     return
   }
-  if (String(decodedText).trim() !== props.qrCode) {
+
+  console.log('QR lido:', decodedText)
+  console.log('Mission ID:', props.missionId)
+
+  const valid = validateQRCode(
+    props.missionId,
+    decodedText
+  )
+
+  if (!valid) {
     feedback.value =
-      'QR Code inválido. Lê o código correspondente a esta atividade.'
+      'QR Code inválido para esta missão. Tenta novamente.'
+
     return
   }
-  completeActivity(props.missionId)
-  scannerOpen.value = false
-  feedback.value = ''
+
+  closeScanner()
 }
 </script>
+
 <template>
   <MissionLayout
     :mission-id="missionId"
@@ -122,137 +146,151 @@ function handleScan(decodedText) {
     :color="color"
     :icon="icon"
   >
+
     <div class="physical-grid">
-      <!-- INFORMAÇÕES DA ATIVIDADE -->
+
+      <!-- INFORMAÇÕES -->
+
       <section class="physical-information">
+
         <div class="physical-badge">
           <Monitor :size="18" />
           ATIVIDADE PRESENCIAL
         </div>
-        <div class="physical-label">
-          <Info :size="16" />
-          // ABOUT_THE_MISSION
-        </div>
-        <h2 class="physical-title">
-          {{ heading }}
-        </h2>
-        <p class="physical-description">
-          {{ description }}
-        </p>
-        <p
-          v-if="details"
-          class="physical-description"
-        >
+
+        <span class="section-label">
+          ABOUT_THE_MISSION
+        </span>
+
+        <h2>{{ heading }}</h2>
+
+        <p>{{ description }}</p>
+
+        <p v-if="details">
           {{ details }}
         </p>
-        <!-- AVISO -->
+
         <div class="physical-notice">
-          <Monitor :size="28" />
-          <div>
-            <strong>
-              Esta atividade não é realizada no telemóvel.
-            </strong>
-            <p>
-              A experiência decorre num computador
-              disponibilizado no espaço da atividade.
-            </p>
-          </div>
+          <Info :size="24" />
+
+          <span>
+            Esta atividade realiza-se presencialmente.
+            Utiliza o telemóvel para validar a missão
+            depois de participares.
+          </span>
         </div>
-        <!-- LOCALIZAÇÃO -->
+
         <div class="physical-location">
+
           <div class="location-icon">
-            <MapPin :size="32" />
+            <MapPin :size="28" />
           </div>
+
           <div>
-            <span class="physical-label">
-              // FIND_THE_CHECKPOINT
-            </span>
-            <h3>Onde decorre?</h3>
-            <p>{{ location }}</p>
+            <span>MISSION LOCATION</span>
+            <strong>{{ location }}</strong>
           </div>
+
         </div>
-        <!-- PASSOS -->
-        <div class="physical-instructions">
-          <div class="physical-label">
-            // HOW_TO_PLAY
-          </div>
-          <h2>Como participar?</h2>
+
+        <h3>COMO PARTICIPAR_</h3>
+
+        <div class="physical-steps">
+
           <div
             v-for="(step, index) in steps"
             :key="index"
             class="physical-step"
           >
-            <span class="step-number">
+
+            <div class="step-number">
               {{ String(index + 1).padStart(2, '0') }}
-            </span>
-            <div class="step-content">
-              <h3>{{ step.title }}</h3>
+            </div>
+
+            <div>
+              <strong>{{ step.title }}</strong>
               <p>{{ step.description }}</p>
             </div>
+
           </div>
+
         </div>
+
       </section>
-      <!-- VALIDAÇÃO DA PARTICIPAÇÃO -->
+
+      <!-- VALIDAÇÃO -->
+
       <aside class="validation-panel">
-        <div class="validation-label">
-          <Terminal :size="16" />
-          // VALIDATE_MISSION
-        </div>
-        <!-- ATIVIDADE POR CONCLUIR -->
+
+        <span class="validation-label">
+          VALIDATE_MISSION
+        </span>
+
         <template v-if="!completed">
-          <div class="validation-icon">
-            <QrCode :size="64" />
-          </div>
-          <h2>Já participaste?</h2>
+
+          <QrCode
+            :size="64"
+            class="validation-icon"
+          />
+
+          <h2>JÁ PARTICIPASTE?</h2>
+
           <p>
-            Depois de realizares a atividade
-            no computador, lê o QR Code
-            disponibilizado no local.
+            Lê o QR Code disponibilizado no local
+            para desbloquear a tua recompensa.
           </p>
-          <p>
-            A tua participação será registada
-            no passaporte digital.
-          </p>
-          <div class="validation-reward">
-            <span>MISSION REWARD</span>
-            <strong>+200 XP</strong>
+
+          <div class="reward">
+            +{{ points }} XP
           </div>
+
           <button
-            v-if="!scannerOpen"
-            class="validation-button"
             type="button"
+            class="validation-button"
             @click="openScanner"
           >
             <QrCode :size="22" />
-            <span>LER QR CODE</span>
-            <ArrowUpRight :size="22" />
+            LER QR CODE
           </button>
+
         </template>
-        <!-- ATIVIDADE CONCLUÍDA -->
-        <div
-          v-else
-          class="validation-completed"
-          role="status"
-        >
-          <CheckCircle :size="72" />
-          <span>MISSION COMPLETED</span>
-          <h2>Missão concluída!</h2>
-          <strong>+200 XP</strong>
+
+        <template v-else>
+
+          <CheckCircle
+            :size="64"
+            class="completed-icon"
+          />
+
+          <h2>MISSION COMPLETED_</h2>
+
           <p>
-            A tua participação foi registada
-            no passaporte digital.
+            Os teus pontos já estão registados
+            no Digital Passport.
           </p>
+
+          <div class="reward completed-reward">
+            +{{ points }} XP
+          </div>
+
           <RouterLink
             to="/"
             class="validation-button"
           >
             VOLTAR AO PASSAPORTE
-            <ArrowUpRight :size="20" />
+            <ArrowRight :size="20" />
           </RouterLink>
-        </div>
+
+        </template>
+
       </aside>
+
     </div>
+
+    <!-- SCANNER FULLSCREEN -->
+
     <Teleport to="body">
+
       <section
         v-if="scannerOpen"
         class="scanner-overlay"
@@ -260,476 +298,417 @@ function handleScan(decodedText) {
         role="dialog"
         aria-modal="true"
         aria-label="Leitor de QR Code"
-        @keydown.esc="closeScanner"
       >
-        <header class="scanner-toolbar">
-          <span><QrCode :size="22" /> SCANNER_ACTIVE_</span>
-          <button type="button" aria-label="Fechar leitor" @click="closeScanner">
+
+        <header class="scanner-header">
+
+          <div class="scanner-title">
+            <Terminal :size="22" />
+            QR_VALIDATION_
+          </div>
+
+          <button
+            type="button"
+            class="scanner-close"
+            aria-label="Fechar leitor"
+            @click="closeScanner"
+          >
             <X :size="26" />
           </button>
+
         </header>
-        <div class="scanner-content">
-          <h2>LER QR CODE_</h2>
-          <div class="physical-scanner">
-            <QRScanner @scan="handleScan" />
-          </div>
-          <p class="scanner-help">Aponta a câmara para o QR Code disponibilizado no local.</p>
-          <div v-if="feedback" class="scanner-feedback" role="alert">
+
+        <main class="scanner-content">
+
+          <h2>SCAN THE CODE_</h2>
+
+          <p>
+            Aponta a câmara para o QR Code
+            disponibilizado na atividade.
+          </p>
+
+          <QRScanner @scan="handleScan" />
+
+          <div
+            v-if="feedback"
+            class="scanner-feedback"
+            role="status"
+          >
             {{ feedback }}
           </div>
-        </div>
+
+        </main>
+
       </section>
+
     </Teleport>
+
   </MissionLayout>
 </template>
+
 <style scoped>
-/* ============================
-   GRID — MOBILE FIRST
-============================ */
 .physical-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
   align-items: start;
-  gap: 28px;
-  width: 100%;
-  min-width: 0;
+  gap: 32px;
 }
+
 .physical-information {
   min-width: 0;
 }
-/* ============================
-   ACTIVITY BADGE
-============================ */
+
 .physical-badge {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  margin-bottom: 30px;
+  gap: 8px;
+
   padding: 10px 14px;
+  margin-bottom: 24px;
+
   background: var(--mission-color);
   color: #10233b;
+
   border: 2px solid #10233b;
-  font-family: var(--font-code);
-  font-size: 11px;
-  font-weight: 700;
   box-shadow: 3px 3px 0 #10233b;
-}
-/* ============================
-   INFORMATION
-============================ */
-.physical-label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 16px;
-  color: #1e4b82;
-  font-family: var(--font-code);
+
+  font-family: var(--font-code, monospace);
   font-size: 11px;
   font-weight: 700;
 }
-.physical-title {
-  margin-bottom: 24px;
-  font-family: var(--font-gaming);
-  font-size: clamp(32px, 5vw, 52px);
-  line-height: 1;
-  letter-spacing: -1.5px;
-  text-transform: uppercase;
-}
-.physical-description {
-  margin-bottom: 18px;
-  color: #64748b;
-  font-size: 16px;
-  line-height: 1.8;
-}
-/* ============================
-   PHYSICAL ACTIVITY NOTICE
-============================ */
-.physical-notice {
-  display: flex;
-  align-items: flex-start;
-  gap: 16px;
-  margin-block: 28px;
-  padding: 20px;
-  background: #f1f5f9;
-  border-left: 5px solid var(--mission-color);
-}
-.physical-notice svg {
-  flex-shrink: 0;
-  color: #1e4b82;
-}
-.physical-notice strong {
+
+.section-label {
   display: block;
-  margin-bottom: 8px;
-  font-size: 15px;
-}
-.physical-notice p {
-  margin: 0;
+
   color: #64748b;
-  font-size: 14px;
-  line-height: 1.6;
-}
-/* ============================
-   LOCATION
-============================ */
-.physical-location {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  margin-block: 32px;
-  padding: 24px;
-  border: 2px solid #10233b;
-  box-shadow: 4px 4px 0 #10233b;
-}
-.location-icon {
-  display: grid;
-  place-items: center;
-  width: 64px;
-  height: 64px;
-  flex-shrink: 0;
-  background: var(--mission-color);
-  border: 2px solid #10233b;
-}
-.physical-location .physical-label {
-  margin-bottom: 8px;
-}
-.physical-location h3 {
-  margin-bottom: 6px;
-  font-family: var(--font-gaming);
-  font-size: 26px;
-}
-.physical-location p {
-  color: #64748b;
-  font-size: 15px;
-}
-/* ============================
-   INSTRUCTIONS
-============================ */
-.physical-instructions {
-  margin-top: 40px;
-}
-.physical-instructions h2 {
-  margin-bottom: 24px;
-  font-family: var(--font-gaming);
-  font-size: 32px;
-  text-transform: uppercase;
-}
-.physical-step {
-  display: flex;
-  align-items: flex-start;
-  gap: 18px;
-  margin-bottom: 14px;
-  padding: 20px;
-  background: #f1f5f9;
-  border-left: 4px solid var(--mission-color);
-}
-.step-number {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  flex-shrink: 0;
-  background: #10233b;
-  color: var(--mission-color);
-  font-family: var(--font-code);
-  font-size: 16px;
-  font-weight: 700;
-}
-.step-content {
-  min-width: 0;
-}
-.step-content h3 {
-  margin-bottom: 6px;
-  font-size: 17px;
-}
-.step-content p {
-  margin: 0;
-  color: #64748b;
-  font-size: 14px;
-  line-height: 1.6;
-}
-/* ============================
-   VALIDATION PANEL
-============================ */
-.validation-panel {
-  order: -1;
-  box-sizing: border-box;
-  position: relative;
-  min-width: 0;
-  width: 100%;
-  padding: 32px;
-  background: #10233b;
-  color: #ffffff;
-  border-top: 6px solid var(--mission-color);
-  box-shadow: 5px 5px 0 var(--mission-color);
-}
-.validation-label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 28px;
-  color: var(--mission-color);
-  font-family: var(--font-code);
+
+  font-family: var(--font-code, monospace);
   font-size: 11px;
 }
-.validation-icon {
-  display: grid;
-  place-items: center;
-  width: 110px;
-  height: 110px;
-  margin-bottom: 28px;
-  color: var(--mission-color);
-  border: 1px solid #526781;
-  background: #192f49;
+
+.physical-information h2 {
+  margin-block: 16px;
+
+  font-family: var(--font-heading, sans-serif);
+  font-size: clamp(32px, 5vw, 52px);
+  line-height: 1.05;
 }
-.validation-panel h2 {
-  margin-bottom: 20px;
-  font-family: var(--font-gaming);
-  font-size: 38px;
-  line-height: 1;
-  text-transform: uppercase;
-}
-.validation-panel p {
-  margin-bottom: 16px;
-  color: #b6cbe2;
+
+.physical-information p {
+  color: #52647a;
   font-size: 15px;
   line-height: 1.7;
 }
-/* ============================
-   XP REWARD
-============================ */
-.validation-reward {
+
+.physical-notice {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+
+  margin-block: 24px;
+  padding: 18px;
+
+  background: #f1f5f9;
+
+  border-left: 4px solid var(--mission-color);
+
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.physical-notice svg {
+  flex-shrink: 0;
+}
+
+.physical-location {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+
+  margin-block: 24px;
+  padding: 18px;
+
+  border: 2px solid #10233b;
+}
+
+.location-icon {
+  display: grid;
+  place-items: center;
+
+  width: 52px;
+  height: 52px;
+
+  flex-shrink: 0;
+
+  background: var(--mission-color);
+  color: #10233b;
+}
+
+.physical-location span,
+.physical-location strong {
+  display: block;
+}
+
+.physical-location span {
+  margin-bottom: 8px;
+
+  color: #64748b;
+
+  font-family: var(--font-code, monospace);
+  font-size: 10px;
+}
+
+.physical-information h3 {
+  margin-block: 28px 16px;
+}
+
+.physical-steps {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin-block: 28px;
-  padding-block: 20px;
-  border-block: 1px solid #526781;
+  gap: 12px;
 }
-.validation-reward span {
-  color: #9fb4ce;
-  font-family: var(--font-code);
-  font-size: 10px;
-  letter-spacing: 1px;
+
+.physical-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+
+  padding: 18px;
+
+  background: #f1f5f9;
+  border-left: 4px solid var(--mission-color);
 }
-.validation-reward strong {
+
+.step-number {
+  display: grid;
+  place-items: center;
+
+  width: 36px;
+  height: 36px;
+
+  flex-shrink: 0;
+
+  background: #10233b;
+  color: #ffffff;
+
+  font-family: monospace;
+  font-weight: 700;
+}
+
+.physical-step p {
+  margin: 6px 0 0;
+  font-size: 13px;
+}
+
+/* VALIDAÇÃO */
+
+.validation-panel {
+  min-width: 0;
+  padding: 32px;
+
+  background: #10233b;
+  color: #ffffff;
+
+  border-top: 6px solid var(--mission-color);
+  box-shadow: 5px 5px 0 #498dc1;
+}
+
+.validation-label {
+  display: block;
+
+  margin-bottom: 24px;
+
+  color: #aab9ca;
+
+  font-family: var(--font-code, monospace);
+  font-size: 11px;
+}
+
+.validation-icon {
   color: var(--mission-color);
-  font-family: var(--font-gaming);
-  font-size: 48px;
+}
+
+.completed-icon {
+  color: #43d46b;
+}
+
+.validation-panel h2 {
+  margin-block: 20px;
+
+  font-family: var(--font-heading, sans-serif);
+  font-size: 28px;
   line-height: 1;
 }
-/* ============================
-   QR BUTTON
-============================ */
+
+.validation-panel p {
+  color: #b6cbe2;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.reward {
+  margin-block: 24px;
+
+  color: var(--mission-color);
+
+  font-size: 36px;
+  font-weight: 700;
+}
+
+.completed-reward {
+  color: #43d46b;
+}
+
 .validation-button {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
+  gap: 10px;
+
   width: 100%;
-  padding: 18px 14px;
+  min-height: 54px;
+  padding: 14px;
+
   background: var(--mission-color);
   color: #10233b;
+
   border: 2px solid #10233b;
-  font-family: var(--font-code);
-  font-size: 13px;
+  box-shadow: 3px 3px 0 #ffffff;
+
+  font-family: var(--font-code, monospace);
+  font-size: 12px;
   font-weight: 700;
+
   text-decoration: none;
+  text-align: center;
+
   cursor: pointer;
-  box-sizing: border-box;
-  box-shadow: 4px 4px 0 #ffffff;
-  transition:
-    transform .2s ease,
-    box-shadow .2s ease;
 }
-.validation-button svg {
-  flex-shrink: 0;
-}
-.validation-button:hover {
-  transform: translate(-2px, -2px);
-  box-shadow: 6px 6px 0 #ffffff;
-}
-.validation-button:active {
-  transform: translate(2px, 2px);
-  box-shadow: 2px 2px 0 #ffffff;
-}
-/* ============================
-   QR SCANNER
-============================ */
+
+/* SCANNER FULLSCREEN */
+
 .scanner-overlay {
   position: fixed;
   inset: 0;
-  z-index: 9999;
+  z-index: 99999;
+
   display: flex;
   flex-direction: column;
-  background: #081426;
-  color: #fff;
+
+  background: #081727;
+  color: #ffffff;
+
   overflow-y: auto;
   overscroll-behavior: contain;
-  box-sizing: border-box;
-  padding-bottom: env(safe-area-inset-bottom, 0px);
 }
-.scanner-toolbar {
-  position: sticky;
-  top: 0;
-  z-index: 2;
+
+.scanner-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: calc(16px + env(safe-area-inset-top, 0px)) 20px 16px;
+
+  padding: 18px 24px;
+
   background: #10233b;
-  color: var(--mission-color);
-  border-bottom: 3px solid var(--mission-color);
-  font-family: var(--font-code, monospace);
-  font-weight: 700;
-  font-size: 13px;
+
+  border-bottom: 2px solid var(--mission-color);
 }
-.scanner-toolbar span {
+
+.scanner-title {
   display: flex;
   align-items: center;
   gap: 10px;
+
+  color: var(--mission-color);
+
+  font-family: var(--font-code, monospace);
+  font-size: 13px;
+  font-weight: 700;
 }
-.scanner-toolbar button {
+
+.scanner-close {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
-  flex-shrink: 0;
-  background: transparent;
-  color: #fff;
-  border: 1px solid #526781;
+
+  width: 42px;
+  height: 42px;
+
+  background: var(--mission-color);
+  color: #10233b;
+
+  border: none;
+
   cursor: pointer;
 }
+
 .scanner-content {
   width: 100%;
-  max-width: 500px;
-  margin: auto;
-  padding: 24px 20px;
+  max-width: 560px;
+
+  margin-inline: auto;
+  padding: 24px;
+
   box-sizing: border-box;
-  text-align: center;
 }
+
 .scanner-content h2 {
-  margin-bottom: 20px;
+  margin: 0 0 12px;
+
   color: var(--mission-color);
-  font-family: var(--font-gaming, sans-serif);
-  font-size: clamp(24px, 6vw, 36px);
+
+  font-family: var(--font-heading, sans-serif);
+  font-size: 32px;
 }
-.physical-scanner {
-  width: 100%;
-  min-width: 0;
-  overflow: hidden;
-  border: 2px solid var(--mission-color);
-  box-sizing: border-box;
-}
-.physical-scanner :deep(video) {
-  display: block;
-  width: 100%;
-  max-width: 100%;
-}
-.scanner-help {
-  margin: 18px 0;
+
+.scanner-content p {
+  margin-bottom: 24px;
+
   color: #b6cbe2;
+
+  font-size: 14px;
   line-height: 1.6;
 }
+
 .scanner-feedback {
-  padding: 14px;
-  color: #ff9a9a;
-  border: 1px solid #ff9a9a;
+  padding: 16px;
+  margin-top: 16px;
+
+  background: #542b37;
+  color: #ffb1b1;
+
+  border-left: 4px solid #ff7777;
+
   font-size: 14px;
 }
-/* ============================
-   COMPLETED
-============================ */
-.validation-completed {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 18px;
-  text-align: center;
-}
-.validation-completed > svg {
-  color: #43d46b;
-}
-.validation-completed > span {
-  color: #43d46b;
-  font-family: var(--font-code);
-  font-size: 12px;
-}
-.validation-completed h2 {
-  margin: 0;
-}
-.validation-completed > strong {
-  color: #43d46b;
-  font-family: var(--font-gaming);
-  font-size: 52px;
-}
-/* ============================
-   MOBILE
-============================ */
-@media (max-width: 600px) {
+
+/* RESPONSIVE */
+
+@media (max-width: 1000px) {
   .physical-grid {
-    gap: 24px;
+    grid-template-columns: minmax(0, 1fr);
   }
-  .physical-badge {
-    font-size: 10px;
+
+  .validation-panel {
+    grid-row: 1;
   }
-  .physical-title {
-    font-size: 34px;
-  }
-  .physical-description {
-    font-size: 15px;
-  }
-  .physical-notice {
-    padding: 16px;
-    gap: 12px;
-  }
-  .physical-location {
-    padding: 16px;
-    gap: 12px;
-  }
-  .location-icon {
-    width: 48px;
-    height: 48px;
-  }
-  .physical-location h3 {
-    font-size: 22px;
-  }
-  .physical-step {
-    padding: 14px;
-    gap: 12px;
-  }
-  .step-number {
-    width: 34px;
-    height: 34px;
-    font-size: 12px;
-  }
+}
+
+@media (max-width: 600px) {
   .validation-panel {
     padding: 24px;
   }
-  .validation-panel h2 {
-    font-size: 32px;
+
+  .physical-step {
+    padding: 14px;
   }
-  .validation-button {
-    font-size: 12px;
+
+  .scanner-header {
+    padding: 14px;
   }
-}
-/* ============================
-   DESKTOP
-============================ */
-@media (min-width: 1000px) {
-  .validation-panel {
-    order: 0;
-  }
-  .physical-grid {
-    grid-template-columns:
-      minmax(0, 1.5fr)
-      minmax(0, 1fr);
-    gap: 40px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .validation-button {
-    transition: none;
+
+  .scanner-content {
+    padding: 20px;
   }
 }
 </style>

@@ -1,87 +1,51 @@
-
 <script setup>
-
 import { Palette } from 'lucide-vue-next'
 
-import PhysicalActivity
-  from '../components/PhysicalActivity.vue'
+import PhysicalActivity from '../components/PhysicalActivity.vue'
+
+import { activities } from '../data/activities'
+
+const activity = activities.find(
+  item => item.id === 'digital-wall'
+)
 
 const steps = [
-
   {
-    title: 'Encontra o Digital Wall',
-
+    title: 'Encontra o mural',
     description:
-      'Dirige-te ao espaço onde está instalado o mural digital.'
+      'Dirige-te ao espaço onde está instalado o Digital Wall.',
   },
-
   {
-    title: 'Explora a aplicação',
-
+    title: 'Cria a tua mensagem',
     description:
-      'Utiliza o computador disponibilizado para conhecer as ferramentas de criação digital.'
+      'Utiliza a tua criatividade para desenvolver uma contribuição digital.',
   },
-
   {
     title: 'Deixa a tua marca',
-
     description:
-      'Cria uma contribuição original e adiciona-a ao mural coletivo do Dia do Patrono.'
+      'Adiciona a tua criação ao mural coletivo do Dia do Patrono.',
   },
-
   {
-    title: 'Regista a tua participação',
-
+    title: 'Desbloqueia a recompensa',
     description:
-      'Depois de adicionares a tua contribuição, lê o QR Code disponibilizado no local com o teu telemóvel.'
-  }
-
+      'Lê o QR Code disponibilizado no local.',
+  },
 ]
-
 </script>
 
 <template>
-
   <PhysicalActivity
-
-    mission-id="wall"
-
-    number="04"
-
+    :mission-id="activity.id"
+    :number="activity.number"
     title="LEAVE YOUR MARK"
-
     subtitle="DIGITAL WALL"
-
     color="#498dc1"
-
     :icon="Palette"
-
     heading="Deixa a tua marca."
-
-    description="
-      O Digital Wall é um mural digital
-      colaborativo, construído através das
-      contribuições dos participantes
-      do Dia do Patrono.
-      Cada participante poderá deixar
-      a sua marca nesta experiência coletiva.
-    "
-
-    details="
-      Descobre como o desenvolvimento de software
-      permite criar aplicações interativas
-      que combinam criatividade, comunicação,
-      arte e tecnologia.
-      A tua contribuição fará parte
-      de uma criação digital coletiva.
-    "
-
-    location="CTE — Local a definir"
-
-    qr-code="CODE-EXPERIENCE-WALL-2026"
-
+    :description="activity.description"
+    details="Descobre como a programação, o design e a tecnologia podem transformar ideias individuais numa criação coletiva."
+    :location="activity.location"
+    :qr-code="activity.qrCode"
     :steps="steps"
-
   />
-
 </template>

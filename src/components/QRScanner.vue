@@ -1,7 +1,16 @@
 <script setup>
-import { ref, onMounted, onBeforeUnmount } from 'vue'
+import {
+  ref,
+  onMounted,
+  onBeforeUnmount,
+} from 'vue'
+
 import { Html5Qrcode } from 'html5-qrcode'
-import { Camera, AlertTriangle } from 'lucide-vue-next'
+
+import {
+  Camera,
+  AlertTriangle,
+} from 'lucide-vue-next'
 
 const emit = defineEmits(['scan'])
 
@@ -14,6 +23,39 @@ let scanner = null
 let startPromise = null
 let disposed = false
 
+let lastCode = ''
+let lastScanTime = 0
+
+/* ========================================
+   LEITURA DO QR CODE
+======================================== */
+
+function handleDecodedText(decodedText) {
+  if (disposed) {
+    return
+  }
+
+  const code = String(decodedText).trim()
+  const now = Date.now()
+
+  // Evita leituras repetidas em poucos segundos.
+  if (
+    code === lastCode &&
+    now - lastScanTime < 1500
+  ) {
+    return
+  }
+
+  lastCode = code
+  lastScanTime = now
+
+  emit('scan', code)
+}
+
+/* ========================================
+   INICIAR CÂMARA
+======================================== */
+
 async function startScanner() {
   loading.value = true
   error.value = ''
@@ -23,7 +65,7 @@ async function startScanner() {
 
     startPromise = scanner.start(
       {
-        facingMode: 'environment'
+        facingMode: 'environment',
       },
       {
         fps: 10,
@@ -35,31 +77,24 @@ async function startScanner() {
 
           return {
             width: size,
-            height: size
+            height: size,
           }
-        }
+        },
       },
-
-      (decodedText) => {
-        if (!disposed) {
-          emit('scan', decodedText)
-        }
-      },
-
+      handleDecodedText,
       () => {
-        // Aguarda pela deteção de um QR Code.
+        // Aguarda até encontrar um QR Code.
       }
     )
 
     await startPromise
 
-  } catch (e) {
-
+  } catch (exception) {
     if (!disposed) {
-      console.error(e)
+      console.error('Erro na câmara:', exception)
 
       error.value =
-        'Não foi possível iniciar a câmara. Verifica as permissões.'
+        'Não foi possível aceder à câmara. Verifica as permissões do navegador.'
     }
 
   } finally {
@@ -69,207 +104,119 @@ async function startScanner() {
   }
 }
 
+/* ========================================
+   PARAR CÂMARA
+======================================== */
+
 async function stopScanner() {
   disposed = true
 
   try {
-    await startPromise
-  } catch {
-    // A inicialização da câmara pode ter falhado.
-  }
+    if (startPromise) {
+      await startPromise.catch(() => {})
+    }
 
-  if (!scanner) return
-
-  try {
-    if (scanner.isScanning) {
+    if (scanner?.isScanning) {
       await scanner.stop()
     }
 
-    scanner.clear()
+    if (scanner) {
+      scanner.clear()
+    }
 
-  } catch (e) {
-    console.error('Erro ao fechar a câmara:', e)
+  } catch (exception) {
+    console.warn(
+      'Erro ao libertar a câmara:',
+      exception
+    )
+
   } finally {
     scanner = null
+    startPromise = null
   }
 }
 
 onMounted(startScanner)
 
-onBeforeUnmount(stopScanner)
+onBeforeUnmount(() => {
+  stopScanner()
+})
 </script>
 
 <template>
-
   <div class="qr-scanner">
 
-    <!-- CARREGAMENTO -->
-
-    <div
-      v-if="loading"
-      class="scanner-loading"
-    >
+    <div v-if="loading" class="scanner-loading">
       <Camera :size="32" />
-
-      <span>A INICIAR CÂMARA_</span>
-
-      <div class="loading-bar"></div>
+      A iniciar a câmara...
     </div>
-
-    <!-- CÂMARA -->
 
     <div
       :id="readerId"
       class="qr-reader"
     ></div>
 
-    <!-- ERRO -->
+    <div v-if="error" class="scanner-error">
+      <AlertTriangle :size="24" />
 
-    <div
-      v-if="error"
-      class="qr-error"
-      role="alert"
-    >
-      <AlertTriangle :size="26" />
-
-      <p>{{ error }}</p>
+      <span>{{ error }}</span>
     </div>
-
-    <!-- ESTADO -->
 
     <div
       v-if="!loading && !error"
       class="scanner-status"
     >
-      <span class="status-dot"></span>
-
-      SCANNER ONLINE
+      <span class="online-dot"></span>
+      CAMERA_ONLINE // SCANNING
     </div>
 
   </div>
-
 </template>
 
 <style scoped>
-
 .qr-scanner {
   width: 100%;
   min-width: 0;
-  box-sizing: border-box;
-  background: #081426;
+
+  background: #081727;
   color: #ffffff;
 }
 
-/* ==========================
-   CAMERA
-========================== */
-
 .qr-reader {
-  position: relative;
   width: 100%;
   overflow: hidden;
-  border: 2px solid var(--mission-color, #43d46b);
-  background: #0c1c30;
 }
 
 .qr-reader :deep(video) {
   display: block;
+
   width: 100% !important;
-  max-width: 100%;
-  object-fit: cover;
+  max-height: 55dvh;
+
+  object-fit: contain;
 }
 
-.qr-reader :deep(canvas) {
-  max-width: 100%;
-}
-
-/* ==========================
-   LOADING
-========================== */
-
-.scanner-loading {
+.scanner-loading,
+.scanner-error {
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 20px;
-
-  min-height: 180px;
-  padding: 24px;
-
-  color: var(--mission-color, #43d46b);
-
-  font-family: var(--font-code, monospace);
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.loading-bar {
-  position: relative;
-  width: 160px;
-  height: 4px;
-
-  background: #263b55;
-  overflow: hidden;
-}
-
-.loading-bar::after {
-  content: '';
-
-  position: absolute;
-  top: 0;
-  left: 0;
-
-  width: 40%;
-  height: 100%;
-
-  background: var(--mission-color, #43d46b);
-
-  animation: loading 1s linear infinite;
-}
-
-@keyframes loading {
-  from {
-    transform: translateX(-100%);
-  }
-
-  to {
-    transform: translateX(250%);
-  }
-}
-
-/* ==========================
-   ERROR
-========================== */
-
-.qr-error {
-  display: flex;
-  align-items: center;
   gap: 12px;
 
-  margin-top: 16px;
-  padding: 16px;
-
-  color: #ff9a9a;
-  background: #301b26;
-
-  border: 1px solid #ff9a9a;
+  padding: 24px;
 
   font-size: 14px;
   line-height: 1.5;
 }
 
-.qr-error svg {
+.scanner-error {
+  color: #ffb1b1;
+  background: #542b37;
+}
+
+.scanner-error svg {
   flex-shrink: 0;
 }
-
-.qr-error p {
-  margin: 0;
-}
-
-/* ==========================
-   SCANNER STATUS
-========================== */
 
 .scanner-status {
   display: flex;
@@ -283,50 +230,15 @@ onBeforeUnmount(stopScanner)
 
   font-family: var(--font-code, monospace);
   font-size: 11px;
-  letter-spacing: 1px;
 }
 
-.status-dot {
-  width: 9px;
-  height: 9px;
+.online-dot {
+  width: 8px;
+  height: 8px;
 
-  border-radius: 50%;
   background: #43d46b;
+  border-radius: 50%;
 
   box-shadow: 0 0 10px #43d46b;
-
-  animation: pulse 1.5s infinite;
 }
-
-@keyframes pulse {
-  0%, 100% {
-    opacity: 1;
-  }
-
-  50% {
-    opacity: 0.3;
-  }
-}
-
-/* ==========================
-   MOBILE
-========================== */
-
-@media (max-width: 600px) {
-  .scanner-loading {
-    min-height: 140px;
-  }
-
-  .qr-error {
-    font-size: 13px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .status-dot,
-  .loading-bar::after {
-    animation: none;
-  }
-}
-
 </style>

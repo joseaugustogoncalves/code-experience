@@ -1,5 +1,3 @@
-import { Lock, ScanFace, Gamepad2, Palette, Microscope } from 'lucide-vue-next'
-
 export const activities = [
   {
     id: 'escape-room',
@@ -7,14 +5,14 @@ export const activities = [
     title: 'Escape Room',
     subtitle: 'O mistério do Patrono',
     description: 'Resolve enigmas, descobre pistas e desbloqueia a mensagem secreta.',
-    instructions: 'Utiliza o teu telemóvel para resolver os desafios espalhados pela escola.',
+    instructions: 'Utiliza o teu telemóvel para resolver os desafios.',
     color: '#1E4B82',
     background: '#EDF4FC',
     icon: 'lock',
     route: '/escape-room',
     type: 'mobile',
-    duration: '20–30 minutos',
-    location: 'Percurso pela escola',
+    duration: '5–10 minutos',
+    location: 'No teu telemóvel',
     points: 200,
   },
   {
@@ -24,8 +22,7 @@ export const activities = [
     subtitle: 'REALIDADE AUMENTADA',
     description:
       'Descobre a vida, a música e o legado de José Afonso através de uma experiência de realidade aumentada.',
-
-    instructions: 'Aponta a câmara do teu telemóvel para os cartazes da exposição.',
+    instructions: 'Aponta a câmara do teu telemóvel para as capas dos nove álbuns.',
     color: '#B28B00',
     background: '#FFFCE3',
     icon: 'ar',
@@ -77,10 +74,15 @@ export const activities = [
     title: 'Micro Aventura',
     subtitle: 'EXPLORE THE INVISIBLE',
     description: 'Descobre o mundo invisível através dos microscópios.',
-    location: 'Sala LB1',
-    route: '/micro-aventura',
+    instructions: 'Explora as amostras e lê o QR Code no final da atividade.',
     color: '#a78bfa',
-    icon: Microscope,
-    xp: 200,
+    background: '#F3E8FF',
+    icon: 'micro',
+    route: '/micro-aventura',
+    type: 'presencial',
+    duration: '5–10 minutos',
+    location: 'Sala LB1',
+    qrCode: 'CODE-EXPERIENCE-MICRO-2026',
+    points: 200,
   },
 ]

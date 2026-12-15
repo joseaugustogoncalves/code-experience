@@ -410,7 +410,21 @@ function validateFinalCode() {
 function finishGame() {
   stopTimer()
 
-  completeActivity(missionId)
+  const registered = completeActivity(missionId)
+
+  if (!registered) {
+    console.error(
+      'Não foi possível registar a missão:',
+      missionId
+    )
+
+    feedbackType.value = 'error'
+    feedback.value =
+      'Não foi possível registar a missão no passaporte.'
+
+    solved.value = false
+    return
+  }
 
   gameState.value = 'victory'
 
